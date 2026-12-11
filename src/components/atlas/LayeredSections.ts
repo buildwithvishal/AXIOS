@@ -20,15 +20,25 @@ export function installLayeredSections(page:HTMLElement, desktop:boolean){
       const slot=natural(panel),r=slot.getBoundingClientRect();
       return {top:r.top-origin,height:slot.offsetHeight||panel.offsetHeight};
     });
+    // A released non-spacing pin retains its displacement. An incoming panel
+    // with longer travel than its predecessor would eventually sit below its
+    // painted edge, exposing a strip of page background between panels.
+    let previous=Infinity;
+    const travels=bounds.slice(0,-1).map((outgoing,i)=>{
+      const incoming=bounds[i+1];
+      const measured=Math.round(Math.min(i===0?viewport*.36:viewport*.24,outgoing.height*.46,incoming.height*.70));
+      previous=Math.min(previous,Math.max(24,measured));
+      return previous;
+    });
+
     // Reserve late handoffs first. A short footer/partner panel cannot create
     // overlapping pin ranges or push its predecessor beyond native maxScroll.
     let cap=available;
     for(let i=bounds.length-2;i>=0;i--){
-      const outgoing=bounds[i],incoming=bounds[i+1];
-      const travel=Math.round(Math.min(i===0?viewport*.36:viewport*.24,outgoing.height*.46,incoming.height*.70));
+      const incoming=bounds[i+1],travel=travels[i];
       const nominal=Math.max(0,Math.round(incoming.top-viewport*.755));
       const end=Math.max(1,Math.min(cap,nominal+travel));
-      const start=Math.max(0,end-Math.max(24,travel));
+      const start=Math.max(0,end-travel);
       ranges[i]={start,end};
       cap=Math.max(1,start-12);
     }

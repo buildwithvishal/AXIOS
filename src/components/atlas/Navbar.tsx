@@ -60,7 +60,7 @@ export default function Navbar() {
     window.addEventListener("keydown",escape);window.addEventListener("pointerdown",outside,{passive:true});
     return()=>{window.removeEventListener("keydown",escape);window.removeEventListener("pointerdown",outside);};
   },[open]);
-  return <header ref={root} className="at-nav"><div className="at-nav-shell">
+  return <header ref={root} className="at-nav" data-at-cursor-compact><div className="at-nav-shell">
     <a className="at-brand" href="#top" onClick={()=>setOpen(false)} aria-label="AXIOS Development Club home">
       <Image src="/axios-logo.png" alt="" width={44} height={44} preload/><span><strong>AXIOS</strong><small>Development Club</small></span>
     </a>

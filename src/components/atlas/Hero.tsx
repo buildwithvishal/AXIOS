@@ -4,7 +4,7 @@ import { useCallback, useRef } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { bindMagnet, gsap, motion, SplitText, useGSAP } from "./motion";
 import { ProximityWord, bindVariableProximity } from "./PointerInteractions";
-import LogoGlass, { makeGlassView, type GlassView } from "./LogoGlass";
+import LogoGlass, { glassScale, makeGlassView, type GlassView } from "./LogoGlass";
 
 export default function Hero(){
   const root=useRef<HTMLElement>(null), view=useRef<GlassView>(makeGlassView()), repaint=useRef<(()=>void)|null>(null);
@@ -47,41 +47,167 @@ export default function Hero(){
       const paint=()=>repaint.current?.();
       if(!conditions.fine||matchMedia("(any-pointer: coarse)").matches)return cleanEntrance;
       const cleanWeight=heading?bindVariableProximity(heading):()=>{};
-      const x=gsap.quickTo(view.current,"x",{duration:.58,ease:motion.settle,onUpdate:paint});
-      const y=gsap.quickTo(view.current,"y",{duration:.58,ease:motion.settle,onUpdate:paint});
+      const settings=view.current;
+      const drives:ReturnType<typeof gsap.quickTo>[]=[];
+      const quick=(target:object,property:string,duration:number)=>{
+        const set=gsap.quickTo(target,property,{duration,ease:motion.settle,onUpdate:paint});
+        drives.push(set);
+        return set;
+      };
+      const yaw=quick(settings,"x",.45),pitch=quick(settings,"y",.45);
+      const lampX=quick(settings,"lightX",.30),lampY=quick(settings,"lightY",.30);
+      const sparkle=quick(settings,"energy",.36);
+      const response=[[.92,-.34],[-.56,-.82],[.40,.93]];
+      const material=settings.facets.map((facet,i)=>({
+        u:quick(facet,"u",.30+i*.06),v:quick(facet,"v",.34+i*.06),z:quick(facet,"depth",.36+i*.06),
+      }));
       const mist=gsap.quickTo(scene.querySelector("[data-at-ambience]"),"x",{duration:.64,ease:motion.settle});
+      const turnTo=quick(settings,"turn",.24);
       const glass=scene.querySelector<HTMLCanvasElement>(".at-glass-canvas");
-      let opened=false;
-      // dotComb's hinge + eased fold timeline, applied to the three actual
-      // alpha regions of the existing AXIOS artwork instead of a new sculpture.
-      const unfold=gsap.timeline({paused:true,onUpdate:paint,defaults:{duration:.64,ease:"power3.inOut"}});
-      unfold.to(view.current.blades[0],{rx:-.53,ry:.43,rz:-.084,x:-.093,y:.032,z:.14},0)
-        .to(view.current.blades[1],{rx:.34,ry:-.58,rz:.098,x:.104,y:.018,z:.20},.075)
-        .to(view.current.blades[2],{rx:.61,ry:.14,rz:-.055,x:-.023,y:-.076,z:.10},.15);
-      const reveal=(next:boolean)=>{
-        if(next===opened)return;
-        opened=next;
-        if(next){scene.dataset.atBladeOpen="";unfold.play();}
-        else{delete scene.dataset.atBladeOpen;unfold.reverse();}
-      };
-      const pointer=(event:PointerEvent)=>{
-        if(event.pointerType==="touch")return;
-        const g=glass?.getBoundingClientRect();
-        let inside=false;
-        if(g&&g.width&&g.height&&glass?.dataset.atBladeCount==="3"){
-          const ux=(event.clientX-g.left)/g.width,uy=(event.clientY-g.top)/g.height;
-          inside=ux>.13&&ux<.87&&uy>.13&&uy<.88;
+      const fullTurn=Math.PI*2;
+      type Point={x:number;y:number};
+      let point:Point|null=null;
+      let drag:{id:number;start:Point;turn:number;pitch:number}|null=null;
+      let frame=0,mouseSample=false,inside=false,pendingSpin=false,spinning=false,recovering=false,freshAim=true;
+
+      const turn=gsap.timeline({paused:true,onUpdate:paint,onComplete:()=>{
+        // 2π and 0 are exactly the same pose. Normalize before pointer aim resumes.
+        settings.turn=0;settings.spinPitch=0;spinning=false;freshAim=true;paint();queue();
+      }});
+      turn.fromTo(settings,{turn:0},{turn:fullTurn,duration:1.42,ease:"sine.inOut",immediateRender:false},0);
+      // A shallow nod and counter-nod ease the flat artwork into its final pose.
+      // This pitch channel belongs only to the turn, not the scroll/entrance rig.
+      turn.fromTo(settings,{spinPitch:0},{spinPitch:-.041,duration:.43,ease:"sine.inOut",immediateRender:false},0)
+        .to(settings,{spinPitch:.018,duration:.60,ease:"sine.inOut"},.43)
+        .to(settings,{spinPitch:0,duration:.39,ease:"sine.inOut"},1.03);
+      const recover=gsap.timeline({paused:true,onUpdate:paint,defaults:{ease:"power3.out"},onComplete:()=>{
+        settings.turn=0;settings.spinPitch=0;recovering=false;freshAim=true;paint();
+        if(inside&&pendingSpin)beginSpin();
+        else queue();
+      }});
+      recover.to(settings,{x:0,y:0,spinPitch:0,turn:()=>Math.round(settings.turn/fullTurn)*fullTurn,duration:.62},0)
+        .to(settings,{lightX:0,lightY:0,energy:0,duration:.54},.035)
+        .to(settings.facets,{u:0,v:0,depth:0,duration:.52,stagger:.030},.06);
+
+      function pauseAim(){drives.forEach(set=>set.tween.pause());}
+      function beginSpin(){
+        pendingSpin=false;spinning=true;pauseAim();turn.restart();
+      }
+      function beginRecovery(){
+        pauseAim();turn.pause();spinning=false;recovering=true;
+        recover.invalidate().restart();
+      }
+      function logoArea(p:Point){
+        if(!glass?.dataset.ready)return null;
+        const hit=document.elementFromPoint(p.x,p.y);
+        if(!hit||!scene!.contains(hit)||hit.closest(".at-hero-copy,a,button,[role='button']"))return null;
+        const r=glass.getBoundingClientRect();
+        if(!r.width||!r.height)return null;
+        const [fx,fy]=glassScale(r.width,r.height);
+        const width=r.width*fx,height=r.height*fy;
+        // Use the front-facing footprint, not the animated silhouette. The
+        // edge-on moment must not count as an exit and trigger another turn.
+        const u=(p.x-(r.left+(r.width-width)*.5))/width;
+        const v=(p.y-(r.top+(r.height-height)*.5))/height;
+        return u>=0&&u<=1&&v>=0&&v<=1?{u:2*u-1,v:2*v-1}:null;
+      }
+      function queue(){if(point&&!frame)frame=requestAnimationFrame(paintPointer);}
+      function paintPointer(){
+        frame=0;if(!point||drag)return;
+        const moved=mouseSample;mouseSample=false;
+        const r=scene!.getBoundingClientRect();
+        if(r.width)mist(gsap.utils.clamp(-1,1,2*(point.x-r.left)/r.width-1)*24.5);
+        const hit=logoArea(point);
+        if(!hit){
+          if(inside){inside=false;pendingSpin=false;beginRecovery();}
+          return;
         }
-        reveal(inside);
-        const r=scene.getBoundingClientRect();
-        const u=gsap.utils.clamp(-.5,.5,(event.clientX-r.left)/r.width-.5);
-        const v=gsap.utils.clamp(-.5,.5,(event.clientY-r.top)/r.height-.5);
-        x(u*1.03);y(-v*.72);mist(u*49);
+        if(!inside){
+          // Content scrolling under a parked pointer is not a mouse entry.
+          if(!moved)return;
+          inside=true;pendingSpin=true;
+          if(!recovering)beginSpin();
+        }
+        if(spinning||recovering||pendingSpin)return;
+
+        const {u,v}=hit;
+        const from=(val:number)=>freshAim?val:undefined;
+        yaw(u*.24,from(settings.x));pitch(-v*.18,from(settings.y));
+        lampX(u*.34,from(settings.lightX));lampY(v*.29,from(settings.lightY));
+        sparkle(.44+Math.min(1,Math.hypot(u,v))*.56,from(settings.energy));
+        material.forEach((set,i)=>{
+          const [a,b]=response[i],f=settings.facets[i];
+          set.u(u*.70+a*v*.25,from(f.u));
+          set.v(v*.67+b*u*.30,from(f.v));
+          set.z(gsap.utils.clamp(-1,1,a*u+b*v)*.64,from(f.depth));
+        });
+        freshAim=false;
+      }
+      function clearCapture(){
+        const id=drag?.id;drag=null;
+        if(id!==undefined&&scene!.hasPointerCapture(id))scene!.releasePointerCapture(id);
+      }
+      const pointer=(event:PointerEvent)=>{
+        if(event.pointerType!=="mouse")return;
+        point={x:event.clientX,y:event.clientY};
+        if(drag){
+          if(event.pointerId!==drag.id)return;
+          const first=freshAim?settings.turn:undefined;
+          turnTo(drag.turn+(point.x-drag.start.x)*.012,first);
+          pitch(gsap.utils.clamp(-.38,.38,drag.pitch-(point.y-drag.start.y)*.004),freshAim?settings.y:undefined);
+          freshAim=false;
+          return;
+        }
+        mouseSample=true;queue();
       };
-      const leave=()=>{reveal(false);x(0);y(0);mist(0);};
-      scene.addEventListener("pointermove",pointer,{passive:true});scene.addEventListener("pointerleave",leave);window.addEventListener("blur",leave);
+      const press=(event:PointerEvent)=>{
+        const start={x:event.clientX,y:event.clientY};
+        if(event.pointerType!=="mouse"||event.button!==0||drag||!logoArea(start))return;
+        event.preventDefault();
+        point=start;inside=true;pendingSpin=false;spinning=false;recovering=false;freshAim=true;
+        turn.pause();recover.pause();pauseAim();
+        settings.y+=settings.spinPitch;
+        settings.spinPitch=0;
+        drag={id:event.pointerId,start,turn:settings.turn,pitch:settings.y};
+        scene.setPointerCapture(event.pointerId);
+      };
+      const release=(event:PointerEvent)=>{
+        if(drag?.id!==event.pointerId)return;
+        if(event.type==="pointerup")point={x:event.clientX,y:event.clientY};
+        if(event.type==="pointercancel")point=null;
+        clearCapture();mouseSample=false;pendingSpin=false;
+        inside=!!point&&!!logoArea(point);
+        beginRecovery();
+      };
+      const leave=()=>{
+        if(drag)return;
+        point=null;mouseSample=false;pendingSpin=false;mist(0);
+        if(frame){cancelAnimationFrame(frame);frame=0;}
+        if(inside){inside=false;beginRecovery();}
+      };
+      const blur=()=>{clearCapture();leave();};
+      scene.addEventListener("pointermove",pointer,{passive:true});
+      scene.addEventListener("pointerdown",press);
+      scene.addEventListener("pointerup",release);
+      scene.addEventListener("pointercancel",release);
+      scene.addEventListener("lostpointercapture",release);
+      scene.addEventListener("pointerleave",leave);
+      window.addEventListener("blur",blur);
+      window.addEventListener("scroll",queue,{passive:true});
+      window.addEventListener("axios-scroll-frame",queue);
       const magnets=Array.from(scene.querySelectorAll<HTMLElement>("[data-at-magnet]"),bindMagnet);
-      return ()=>{scene.removeEventListener("pointermove",pointer);scene.removeEventListener("pointerleave",leave);cleanEntrance();cleanWeight();delete scene.dataset.atBladeOpen;window.removeEventListener("blur",leave);magnets.forEach(clean=>clean());};
+      return ()=>{
+        if(frame)cancelAnimationFrame(frame);
+        scene.removeEventListener("pointermove",pointer);scene.removeEventListener("pointerleave",leave);
+        scene.removeEventListener("pointerdown",press);scene.removeEventListener("pointerup",release);
+        scene.removeEventListener("pointercancel",release);scene.removeEventListener("lostpointercapture",release);
+        window.removeEventListener("blur",blur);window.removeEventListener("scroll",queue);
+        window.removeEventListener("axios-scroll-frame",queue);clearCapture();
+        cleanEntrance();cleanWeight();magnets.forEach(clean=>clean());
+        Object.assign(settings,{x:0,y:0,turn:0,spinPitch:0,lightX:0,lightY:0,energy:0});
+        settings.facets.forEach(facet=>Object.assign(facet,{u:0,v:0,depth:0}));
+        paint();
+      };
     },root);
     return ()=>mm.revert();
   },{scope:root});
@@ -99,10 +225,5 @@ export default function Hero(){
         </div></div>
       </div>
     </div>
-    <svg className="at-seam" viewBox="0 0 1440 138" preserveAspectRatio="none" aria-hidden="true">
-      <defs><filter id="at-liquid-edge" x="-10%" y="-50%" width="120%" height="200%" colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="10"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 21 -9"/></filter></defs>
-      <g filter="url(#at-liquid-edge)" fill="#eff7f9"><ellipse data-at-seam-back cx="645" cy="86" rx="490" ry="65"/><ellipse data-at-seam-front cx="1080" cy="66" rx="510" ry="57"/><rect x="-25" y="105" width="1500" height="60"/></g>
-      <rect x="0" y="124" width="1440" height="15" fill="#eff7f9"/>
-    </svg>
   </section>;
 }
