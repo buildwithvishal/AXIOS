@@ -1,0 +1,64 @@
+# AXIOS — complete-homepage scroll motion
+
+## Reference video: timestamp analysis
+
+Analyzed the supplied local video in Chrome using 21 decoded frames. It is 15 seconds, 1280 × 790. The video shows a Pulsefeed example; nothing from it is embedded in or copied into AXIOS.
+
+| Time | Visible motion / pacing | AXIOS translation |
+| --- | --- | --- |
+| 0.00–2.25 s | Fixed top navigation; the two headline lines remain readable while the visual panel sits under them. | Preserve the fixed navbar and resting Hero. Let the words and glass mark move only as the Hero exits. |
+| 2.25–3.75 s | Downward scroll carries the Hero out and reveals a two-column SDK scene. The visual and text have separate roles rather than moving as one block. | Keep the Hero and About in the same viewport for a bounded handoff; the outgoing word groups separate while the incoming words and diagram assemble. |
+| 3.75–6.75 s | The SDK heading and example mostly hold position while the smaller framework-label strip travels horizontally. | Let the existing Domains selector stand still; animate its internal geometry. Give real event media a separate horizontal track, retaining manual controls. |
+| 6.75–8.25 s | Scroll passes from the SDK layout into a new issue-list chapter. Its heading arrives before the software mockup fills the frame. | Stagger chapter typography and scene detail, rather than using one opacity reveal for the page. |
+| 8.25–10.50 s | The issue-list heading and image hold long enough to be read, followed by the next accelerated scroll. | Settle the illustrations and motion in-frame; keep body text and controls steady. |
+| 10.50–12.00 s | A large text-only statement briefly takes the focus, then the next chapter changes the atmosphere strongly. | Give the closing copy and footer their own paced assembly, using the existing light theme and existing footer colours. |
+| 12.00–14.92 s | The last chapter remains stable for reading. | Footer and contact links settle to their standard positions. |
+
+The clip shows no confirmed reverse gesture or measurable evidence that any hold is technically a pin. Nor does it show a clear sustained independent word effect on the SDK headline. For those specific effects, I also drove actual wheel input through the live [GSAP Scroll page](https://gsap.com/scroll/) from position 0 to 15,330, reviewed the moving illustration/path scenes and pinned demos, and scrolled through [GSAP Text](https://gsap.com/text/) and the [Demo Hub](https://demos.gsap.com/). The layered scene, masked typing and changing visual lead are the principles adapted here, not their colour palettes, visual assets, text or long pin times.
+
+## Why the previous pass looked still
+
+The old ScrollTrigger was not disabled. Temporary production-build markers and live progress showed one valid pin (about y170–404 at a 1240 × 780 viewport); it progressed at each measured scroll point. At 52% the entire headline travelled only about 11 px together. The logo moved, but the three headline words did not interact. About's title was a one-time on-enter reveal, while most later sections had no chapter-specific scroll playhead. One GSAP smoother was active; there was no evidence that a Framer tween was overwriting the live Hero. Temporary markers and the runtime test inspection hook were removed from the final build.
+
+## Implemented effects and their source
+
+All public Pen techniques below were read from actual source. Under [CodePen's licensing policy](https://blog.codepen.io/docs/pens/licensing/), public Pen code is MIT; no demo artwork or long third-party code blocks are included. The [ScrollTrigger](https://codepen.io/collection/DkvGzg) and [ScrollSmoother](https://codepen.io/collection/BNMEYN) collections were checked as indexes; source came from individual Pens.
+
+| Section | Actual source and adaptation | AXIOS implementation and visible result |
+| --- | --- | --- |
+| Navbar / site scroll | [GRPYKQb](https://codepen.io/GreenSock/pen/GRPYKQb) uses one ScrollSmoother wrapper plus native scrolling and visual speed attributes. | `src/components/atlas/SmoothScene.tsx`, `SmoothScene`: one optional 0.38 s desktop smoother, built-in effects, fixed navbar outside it. Existing Liquid Glass bubble and hit areas are unchanged. Touch uses native scrolling. |
+| Hero | [jOzqadN](https://codepen.io/GreenSock/pen/jOzqadN) uses one scrubbed pinned layer and moves its children independently. | `SmoothScene.tsx`, `createHeroHandoff`, and word wrappers in `Hero.tsx`: Think, Create and Repeat diverge in direction and timing; the original glass mark shifts, rotates and scales separately. The intro mask releases only during the exit so it does not cut off letters. |
+| Hero → About | [jOzqadN](https://codepen.io/GreenSock/pen/jOzqadN) layers outgoing and incoming art during the same viewport beat; [GggpRoB](https://codepen.io/GreenSock/pen/GggpRoB) rebuilds the masked text animation with autoSplit/onSplit. | `createHeroHandoff` and `animateAbout` in `ScrollChapters.ts`: one short desktop pin, zero added pin spacing, and an overlapping normal-flow About. About starts assembling while the Hero is still onscreen. No snap or competing liquid effect. |
+| About | [GggpRoB](https://codepen.io/GreenSock/pen/GggpRoB) and [LEYqezo](https://codepen.io/GreenSock/pen/LEYqezo) supply the masked, staggered SplitText structure. | `ScrollChapters.ts`, `animateAbout`; existing heading words take staggered vertical paths inside line masks. Explore/Build/Share icons and the two original connectors assemble in the same ScrollTrigger timeline, not on an enter-only timer. |
+| Domains | [vYMzKZx](https://codepen.io/GreenSock/pen/vYMzKZx) measures two arrangements with Flip.getState / Flip.to and scrubs the animation. | `ScrollChapters.ts`, `animateDomains`, and stable artwork wrappers in `Domains.tsx`: the original icon and two frames unfold from a compact arrangement. The six tab labels, selected state, dock effect and keyboard selection are not scroll-controlled. Compact screens use a lighter transform path. |
+| Journey | [WNjWLXe](https://codepen.io/GreenSock/pen/WNjWLXe) links DrawSVG and MotionPath to the same scroll playhead. | `ScrollChapters.ts`, `animateJourney`; `Story.tsx` supplies the existing year and displayed milestone plus one path marker. Real stroke grows from 0% to 100%, the marker travels along it, and the verified 2024 digits rise on one row. No history was invented. |
+| Events | [LEYqezo](https://codepen.io/GreenSock/pen/LEYqezo) supplies masked stagger, while [eYpOZvX](https://codepen.io/GreenSock/pen/eYpOZvX) maps vertical progress to horizontal media movement. | `arrangeTitle` hinges the current Event letters in alternating directions. `connectEventRail` maps progress onto the existing native rail only when approved artwork overflows; no pin and manual input wins. No live event posters are present. |
+| Leadership / Team | [GggpRoB](https://codepen.io/GreenSock/pen/GggpRoB) supplies split targets and a scroll-tied playhead; [GgJprBZ](https://codepen.io/GreenSock/pen/GgJprBZ) supplies the reversible progress-linked transforms. | `arrangeTitle` gives the three heading words converging paths. `animatePortraits` is scoped to the selected group in `Archive.tsx` and only animates supplied portraits. The live roster still has no portraits. |
+| Collaborations and Sponsors | [GgJprBZ](https://codepen.io/GreenSock/pen/GgJprBZ) links progressive rules to scroll, plus the SplitText target structure from [GggpRoB](https://codepen.io/GreenSock/pen/GggpRoB). | `arrangeTitle` compresses and assembles the heading while the two existing row borders draw across. No organization or sponsor marks were added; both rows retain their honest empty states. |
+| Gallery | [vYMzKZx](https://codepen.io/GreenSock/pen/vYMzKZx) measures layout before/after and scrubs Flip; [LEYqezo](https://codepen.io/GreenSock/pen/LEYqezo) provides the masked-letter technique. | `arrangeTitle` folds the live Gallery letters independently. `Archive.tsx`, `Gallery`, retains the populated-only FLIP layout and accessible modal. No live photos were supplied. |
+| Contact and Footer | [GggpRoB](https://codepen.io/GreenSock/pen/GggpRoB) provides structured text targets; [GgJprBZ](https://codepen.io/GreenSock/pen/GgJprBZ) supplies position-driven transforms. | `arrangeTitle`: the contact words converge and a quiet rule completes the section; the existing footer AXIOS letters compress and resolve on the final screen. Links remain native and don't animate away. |
+
+## Skill choices
+
+Re-read the local Taste Skill and official [ScrollTrigger](https://github.com/greensock/gsap-skills/blob/main/skills/gsap-scrolltrigger/SKILL.md), [Timeline](https://github.com/greensock/gsap-skills/blob/main/skills/gsap-timeline/SKILL.md), [Plugins](https://github.com/greensock/gsap-skills/blob/main/skills/gsap-plugins/SKILL.md), [React](https://github.com/greensock/gsap-skills/blob/main/skills/gsap-react/SKILL.md) and [Performance](https://github.com/greensock/gsap-skills/blob/main/skills/gsap-performance/SKILL.md) skills. Applied short bounded pinning, scrub ranges relative to actual view entry, overlapping GSAP timeline tracks, onSplit cleanup/resplitting, scoped useGSAP and matchMedia teardown, transform-first motion and cached rail travel, no continuous loops, and only plugins serving a visible purpose. From Taste, kept typography/font/layout roles intact, limited art effects to approved visuals, gave motion a hierarchy, and used rendered desktop/mobile inspection rather than evaluating the build alone.
+
+## Verification
+
+- Recorded the original and the updated production site from the Hero to the footer, plus a reverse segment, at the same viewport with the same Chrome wheel input.
+- Instrumented ten named live chapters and observed their computed transform/stroke states at 0%, 25%, 50%, 75%, 100%, and on return to 25%. All ten produced distinct visual states and reversed; every progress sweep had five distinct snapshots. Examples: at the Hero midpoint Think moved about 31 px left, Create about 20 px right, and Repeat about 22 px right with a different scale. During Journey's midpoint the blue stroke reached about half its length and the dot had travelled 46 SVG units.
+- Replayed the updated production site using actual browser wheel input in both directions; verified independent Hero transforms and About covering the outgoing layer. Checked fixed-nav active state, fresh deep links, ArrowRight domain selection, a native touch swipe, and live reduced-motion changes (cleanup and re-enable returned exactly one desktop pin). No production debug hooks or markers remained.
+- Ran Chrome responsive checks at 320, 390, 768, 1024, 1440 and 1920 px. These are desktop browser viewports with emulated touch where appropriate, not physical phones or a Safari performance run. Targeted ESLint and the production build passed.
+- Ran Taste Skill's browser gate twice during refinement. It flagged compact date/title clipping, style guidance, section-height rules, and focus checks. The second completed gate improved from 34 to 31 reported failures, with 10 warnings; this is not a Taste pass. I retained the site's existing section lengths, removed compact masks that clipped headings, and fitted the real date to the width of its existing column. Follow-up real-Tab navigation and viewport geometry checks were used to evaluate those changes.
+- In a disposable copy outside the project, repeated the existing AXIOS mark as QA-only test media. The event rail progressed 0 → 275 → 551 → 826 → 1103 px then reversed to about 385 px; keyboard input restored manual control. Portrait crops and existing gallery FLIP both changed with scroll. Escape closed the gallery and returned focus. No QA data, imagery or screenshots were added to the live project.
+
+## Changed files
+
+- Added `src/components/atlas/ScrollChapters.ts` and this report.
+- Updated `src/components/atlas/SmoothScene.tsx`, `Hero.tsx`, `Story.tsx`, `Domains.tsx`, `Archive.tsx`, and `src/app/atlas.css`.
+- Existing package files, navbar implementation, verified content and original `public/axios-logo.png` were not modified in this pass. One desktop pin, no forced section heights or extra runway. Stronger effects are shortened or simplified on touch and skipped with reduced motion.
+- Review from `D:\Axios\axios-new` with `npm run dev`. No commit, push, deployment or recurring task was started.
+
+
+ 
+### Final crop regression
+The final compact pass removed word masks on touch layouts and fitted the year label to its actual timeline column. Chrome confirmed the whole year stayed inside its column at 320, 390, 560, 640, 768, 1024, 1240, and 1920 px, with no horizontal overflow or console errors. The final production build and targeted lint passed. On the desktop recording, all chapters and the complete footer were reached before reversal; the last responsive fit was checked separately.
