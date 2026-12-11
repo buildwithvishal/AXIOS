@@ -38,7 +38,22 @@ function indexBlades(source:HTMLImageElement){
   if(main.length!==3||main.some(x=>x.count<w*h*.035)||shapes.slice(3).some(x=>x.count>w*h*.008))return null;
   const key=new Map(main.map((s,i)=>[s.label,(i+1)*64]));
   const mask=new Uint8Array(w*h*4);
-  for(let i=0;i<labels.length;i++){mask[i*4]=key.get(labels[i])??0;mask[i*4+3]=255;}
+  // Pad the island IDs, not the artwork: the nearest-neighbor lookup must
+  // not cut off the PNG's soft alpha between one texel center and the next.
+  for(let i=0;i<labels.length;i++){
+    const ix=i%w,iy=(i/w)|0;
+    let id=key.get(labels[i])??0;
+    if(!id){
+      for(let dy=-1;dy<=1&&!id;dy++){
+        if(iy+dy<0||iy+dy>=h)continue;
+        for(let dx=-1;dx<=1&&!id;dx++){
+          if(ix+dx<0||ix+dx>=w)continue;
+          id=key.get(labels[i+dy*w+dx])??0;
+        }
+      }
+    }
+    mask[i*4]=id;mask[i*4+3]=255;
+  }
   return {w,h,mask,count:main.length,sides:makeGlassSides(rgba,labels,w,h,main.map(p=>p.label))};
 }
 const vertex = `
@@ -73,11 +88,12 @@ void main(){
 const fragment = `
 precision mediump float;
 uniform sampler2D artwork, pieceMap;
-uniform vec2 camera, light, faceScale, placements[3];
+uniform vec2 camera, light, faceScale, placements[3], texel;
 uniform vec3 facets[3];
 uniform float progress, reflection, energy, wall;
 varying vec2 uv, sampleUv;
 varying vec3 normal;
+vec4 premult(vec4 color){return vec4(color.rgb*color.a,color.a);}
 void main(){
   if(wall>.5){
     vec4 original=texture2D(artwork,clamp(sampleUv,0.,1.));
@@ -100,7 +116,14 @@ void main(){
   vec2 px=first?a:second?b:c;
   float tag=first?ia:second?ib:ic;
   vec4 art=texture2D(artwork,px);
-  if(art.a<.012)discard;
+  if(art.a<.995){
+    // Filter only partial coverage, leaving fully opaque glass details intact.
+    vec2 du=vec2(texel.x*.55,0.),dv=vec2(0.,texel.y*.55);
+    vec4 edge=(4.*premult(art)+premult(texture2D(artwork,px-du))+premult(texture2D(artwork,px+du))
+      +premult(texture2D(artwork,px-dv))+premult(texture2D(artwork,px+dv)))*.125;
+    art=vec4(edge.rgb/max(edge.a,.001),edge.a);
+  }
+  if(art.a<.008)discard;
   vec3 f=first?facets[0]:second?facets[1]:facets[2];
   float rim=1.-min(min(texture2D(artwork,px+vec2(.003,0.)).a,texture2D(artwork,px-vec2(.003,0.)).a),
                       min(texture2D(artwork,px+vec2(0.,.003)).a,texture2D(artwork,px-vec2(0.,.003)).a));
@@ -202,8 +225,10 @@ function mount(canvas:HTMLCanvasElement,state:GlassView,ground:HTMLSpanElement|n
     if(!canvas.dataset.ready)canvas.dataset.ready="true";
   }
   const resize=new ResizeObserver(([entry])=>{
-    const dpr=Math.min(devicePixelRatio,1.5);
-    width=Math.round(entry.contentRect.width*dpr);height=Math.round(entry.contentRect.height*dpr);
+    // A modest supersample lets Chrome resolve diagonal bevels at desktop DPR 1.
+    const dpr=Math.min(1.75,Math.max(devicePixelRatio,1.4));
+    const cssWidth=entry.contentRect.width,cssHeight=entry.contentRect.height;
+    width=Math.round(cssWidth*dpr);height=Math.round(cssHeight*dpr);
     if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;request();
   });
   const observe=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request();});
