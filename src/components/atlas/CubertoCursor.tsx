@@ -152,7 +152,10 @@ export function CubertoCursor() {
         const inverted = heading ? headingHitbox.hits(heading, point) : false;
         setPointer(!!control);
         cursor.toggleState("-inverse-ink", inverted);
-        cursor.toggleState("-light", !!hit.closest(".at-footer,.at-button-primary") || !!control?.querySelector(".at-button-primary"));
+        const surface = hit.closest<HTMLElement>("[data-at-cursor-surface]")?.dataset.atCursorSurface;
+        const light = surface === "dark" || (surface !== "light" &&
+          (!!hit.closest(".at-footer,.at-button-primary") || !!control?.querySelector(".at-button-primary")));
+        cursor.toggleState("-light", light);
 
         const nextMagnet = scrolled ? null : control?.closest<HTMLElement>("[data-at-magnet]") ?? null;
         if (nextMagnet !== magnet) {

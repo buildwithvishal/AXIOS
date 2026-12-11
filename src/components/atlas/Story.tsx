@@ -1,20 +1,8 @@
 "use client";
 
-import { ArrowUpRight, Braces, CircuitBoard, Compass } from "lucide-react";
 import { milestones } from "./content";
 
-export function About() {
-  return <section id="about" className="at-section at-about" aria-labelledby="at-about-title"><div className="at-container at-ledger">
-    <div className="at-about-main">
-      <h2 id="at-about-title" data-at-editorial>A club for students<br/> who build together.</h2>
-      <p>AXIOS is the student technology community at IIIT Bhopal. Our six domains give students room to explore a skill, work on an idea and share what they learn with each other.</p>
-      <a href="#team" className="at-text-link">Meet the team <ArrowUpRight size={17}/></a>
-    </div>
-    <div className="at-about-diagram" data-at-core-surface="about" data-speed="clamp(.97)" aria-label="The club's approach: explore, build, share">
-      <div><span className="at-about-pose" data-at-pose><span data-at-follow><span data-at-core-leaf><Compass size={20} strokeWidth={1.3}/></span></span></span><span>Explore</span></div><span className="at-diagram-line" aria-hidden="true"/><div><span className="at-about-pose" data-at-pose><span data-at-follow><span data-at-core-leaf><Braces size={20} strokeWidth={1.3}/></span></span></span><span>Build</span></div><span className="at-diagram-line" aria-hidden="true"/><div><span className="at-about-pose" data-at-pose><span data-at-follow><span data-at-core-leaf><CircuitBoard size={20} strokeWidth={1.3}/></span></span></span><span>Share</span></div>
-    </div>
-  </div></section>;
-}
+export { About } from "./About";
 
 export function Journey() {
   return <section id="journey" className="at-section at-journey" aria-labelledby="at-journey-title"><div className="at-container at-journey-layout">

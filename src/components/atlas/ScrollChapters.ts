@@ -18,10 +18,7 @@ const face={x:0,y:0,yPercent:0,xPercent:0,scaleX:1,scaleY:1,rotation:0,rotationX
 /** Mask and auto-resplit: GreenSock GggpRoB / LEYqezo, mapped to a reversible playhead. */
 function animateAbout(page:HTMLElement, compact:boolean){
   const title=by<HTMLElement>(page,"#at-about-title");
-  const diagram=by<HTMLElement>(page,".at-about-diagram");
-  if(!title||!diagram)return;
-  const icons=all<SVGSVGElement>(diagram,"svg");
-  const joins=all<HTMLElement>(diagram,".at-diagram-line");
+  if(!title)return;
 
   return SplitText.create(title,{
     type:"words,lines",mask:compact?undefined:"lines",wordsClass:"at-split-word",autoSplit:true,
@@ -29,10 +26,6 @@ function animateAbout(page:HTMLElement, compact:boolean){
       const tl=gsap.timeline({scrollTrigger:span("about",title,"clamp(top 89%)","clamp(top 43%)")});
       tl.fromTo(split.words,{x:0,yPercent:i=>i%2?29:-22,rotation:i=>i%2?-1.5:1.5},
         {x:0,yPercent:0,rotation:0,stagger:compact?.033:.051,duration:.56,ease:"power2.out"},0);
-      tl.fromTo(joins,{scaleX:compact?0:1,scaleY:compact?1:0},
-        {scaleX:1,scaleY:1,transformOrigin:"top left",stagger:.18,duration:.31,ease:"none"},.17)
-        .fromTo(icons,{scale:.62,rotation:i=>i%2?-30:30},
-          {scale:1,rotation:0,stagger:.13,duration:.43,ease:"power2.out"},.16);
       return tl;
     },
   });
