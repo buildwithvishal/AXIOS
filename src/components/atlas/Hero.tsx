@@ -1,51 +1,118 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { bindMagnet, gsap, motion, SplitText, useGSAP } from "./motion";
 import { ProximityWord, bindVariableProximity } from "./PointerInteractions";
+import { faceScale, logoHeight } from "./GlassLayout";
 import LogoGlass, { glassScale, makeGlassView, type GlassView } from "./LogoGlass";
 
 export default function Hero(){
   const root=useRef<HTMLElement>(null), view=useRef<GlassView>(makeGlassView()), repaint=useRef<(()=>void)|null>(null);
-  const played=useRef(false);
   const register=useCallback((fn:(()=>void)|null)=>{repaint.current=fn;},[]);
+  useEffect(()=>{
+    const scene=root.current,doc=document.documentElement;
+    const pending=()=>doc.getAttribute("data-at-hero-entry")==="pending";
+    if(!scene||!pending())return;
+    const release=()=>doc.removeAttribute("data-at-hero-entry");
+    const mayPlay=()=>matchMedia("(prefers-reduced-motion: no-preference)").matches
+      &&(!location.hash||location.hash==="#top")&&scrollY<110;
+    let context:ReturnType<typeof gsap.context>|undefined;
+    let split:ReturnType<typeof SplitText.create>|undefined;
+    let intro:gsap.core.Timeline|undefined;
+    const crystals=view.current.reveal;
+    const fallbacks=[...scene.querySelectorAll<SVGGElement>("[data-at-entry-crystal]")];
+    const ground=scene.querySelector<HTMLElement>(".at-glass-ground");
+    const logo=scene.querySelector("[data-at-world-in]");
+    const drawCrystals=()=>{
+      crystals.forEach(({amount,offset},i)=>{
+        const piece=fallbacks[i];if(!piece)return;
+        const alpha=String(amount);
+        const pose="translate(0 "+(offset*logoHeight/faceScale[1]).toFixed(3)+")";
+        if(piece.style.opacity!==alpha)piece.style.opacity=alpha;
+        if(piece.getAttribute("transform")!==pose)piece.setAttribute("transform",pose);
+      });
+      if(ground)ground.style.opacity=String(crystals.reduce((total,crystal)=>total+crystal.amount,0)/crystals.length);
+      repaint.current?.();
+    };
+    const restoreCrystals=()=>{
+      crystals.forEach(crystal=>{crystal.amount=1;crystal.offset=0;});
+      fallbacks.forEach(piece=>{piece.style.removeProperty("opacity");piece.removeAttribute("transform");});
+      ground?.style.removeProperty("opacity");
+      repaint.current?.();
+    };
+    const finish=()=>intro?.progress(1);
+    const skipOnScroll=()=>{if(scrollY>110)finish();};
+    const clearListeners=()=>{
+      scene.removeEventListener("focusin",finish);
+      window.removeEventListener("scroll",skipOnScroll);
+    };
+    // Wait for the surviving dev-mode effect, with the pre-paint pose still in place.
+    const start=requestAnimationFrame(()=>{
+      if(!pending())return;
+      if(!mayPlay()){release();return;}
+      context=gsap.context(()=>{
+        const header=document.querySelector(".at-nav-shell");
+        const label=scene.querySelector(".at-hero-label");
+        const copy=scene.querySelector<HTMLElement>(".at-hero-actions > p");
+        const actions=scene.querySelectorAll(".at-action-pair>a");
+        const clearProps="transform,opacity";
+        if(copy)split=SplitText.create(copy,{type:"lines",mask:"lines",aria:"auto"});
+        const tl=gsap.timeline({paused:true,defaults:{ease:"power2.out"},onComplete:()=>{
+          clearListeners();restoreCrystals();split?.revert();split=undefined;intro=undefined;
+        }});
+        intro=tl;
+        if(header){
+          gsap.set(header,{y:-9,opacity:.78});
+          tl.to(header,{y:0,opacity:1,duration:.52,clearProps},0);
+        }
+        if(label){
+          gsap.set(label,{y:7,opacity:0});
+          tl.to(label,{y:0,opacity:1,duration:.44,clearProps},.08);
+        }
+        const beats=[.10,.70,1.30];
+        crystals.forEach(crystal=>{crystal.amount=0;crystal.offset=.092;});
+        drawCrystals();
+        // Glide the original crystal, not a replacement, into its registered position.
+        // Keep the wrapper hidden until the renderer has received the zero-alpha pose.
+        if(logo){
+          gsap.set(logo,{visibility:"hidden"});
+          tl.set(logo,{visibility:"inherit",clearProps:"visibility"},beats[0]);
+        }
+        scene.querySelectorAll("#at-title [data-at-enter-word]").forEach((word,index)=>{
+          const glyphs=word.querySelectorAll(".at-proximity-slot");
+          const beat=beats[index];
+          gsap.set(glyphs,{yPercent:108,force3D:false});
+          tl.to(glyphs,{yPercent:0,duration:.52,stagger:.011,ease:"sine.inOut",force3D:false,clearProps:"transform"},beat);
+          tl.to(crystals[index],{amount:1,duration:.35,ease:"sine.inOut"},beat+.035);
+          tl.to(crystals[index],{offset:0,duration:.57,ease:"sine.inOut",onUpdate:drawCrystals},beat);
+        });
+        if(split?.lines.length){
+          gsap.set(split.lines,{yPercent:84,opacity:0});
+          tl.to(split.lines,{yPercent:0,opacity:1,duration:.39,stagger:.036},1.72);
+        }
+        gsap.set(actions,{y:12,opacity:0});
+        tl.to(actions,{y:0,opacity:1,duration:.34,stagger:.06,clearProps},1.88);
+        scene.addEventListener("focusin",finish);
+        window.addEventListener("scroll",skipOnScroll,{passive:true});
+        // All starting values are set before exposing the animated elements.
+        release();
+        tl.play();
+      },scene);
+    });
+    return()=>{
+      cancelAnimationFrame(start);clearListeners();context?.revert();split?.revert();
+      if(context)restoreCrystals();
+    };
+  },[]);
+
   useGSAP(()=>{
     const scene=root.current;if(!scene)return;
     const mm=gsap.matchMedia();
     mm.add({ animate:"(prefers-reduced-motion: no-preference)", fine:motion.desktop },({conditions})=>{
-      if(!conditions?.animate)return;
-      const header=document.querySelector(".at-nav-shell");
+      if(!conditions?.animate||!conditions.fine||matchMedia("(any-pointer: coarse)").matches)return;
       const heading=scene.querySelector<HTMLElement>("#at-title");
-      const copy=scene.querySelector<HTMLElement>(".at-hero-actions > p");
-      let intro:gsap.core.Timeline|undefined;
-      let split:ReturnType<typeof SplitText.create>|undefined;
-      if(!played.current){
-        played.current=true;
-        if((!location.hash||location.hash==="#top")&&scrollY<110){
-          // Mask supporting lines using LEYqezo; structural headline masks
-          // keep the three existing words independent of later scroll tweens.
-          if(copy)split=SplitText.create(copy,{type:"lines",mask:"lines",aria:"auto"});
-          intro=gsap.timeline({defaults:{ease:"power3.out"},onComplete:()=>split?.revert()});
-          if(header)intro.from(header,{y:-14,opacity:.7,duration:.57,clearProps:"transform,opacity"},0);
-          intro.from("[data-at-enter-word]",{yPercent:119,rotation:2,duration:.85,stagger:.085,transformOrigin:"left bottom"},.06)
-            .from("[data-at-world-in]",{y:45,scale:.84,rotation:-3,opacity:.06,duration:1.16,ease:"power3.out"},.10)
-            .from(".at-hero-label",{y:8,opacity:0,duration:.56},.11)
-            .from(".at-action-pair>a",{y:14,opacity:0,duration:.57,stagger:.08},.58);
-          if(split?.lines.length)intro.from(split.lines,{yPercent:92,duration:.62,stagger:.063},.38);
-        }
-      }
-      const finish=()=>{if(intro?.isActive())intro.progress(1);};
-      const skipOnScroll=()=>{if(scrollY>110)finish();};
-      scene.addEventListener("focusin",finish);
-      window.addEventListener("scroll",skipOnScroll,{passive:true});
-      const cleanEntrance=()=>{
-        scene.removeEventListener("focusin",finish);
-        window.removeEventListener("scroll",skipOnScroll);
-        split?.revert();
-      };
       const paint=()=>repaint.current?.();
-      if(!conditions.fine||matchMedia("(any-pointer: coarse)").matches)return cleanEntrance;
       const cleanWeight=heading?bindVariableProximity(heading):()=>{};
       const settings=view.current;
       const drives:ReturnType<typeof gsap.quickTo>[]=[];
@@ -98,7 +165,7 @@ export default function Hero(){
         recover.invalidate().restart();
       }
       function logoArea(p:Point){
-        if(!glass?.dataset.ready)return null;
+        if(!glass?.dataset.ready||document.documentElement.hasAttribute("data-at-hero-entry")||settings.reveal[2].offset>0)return null;
         const hit=document.elementFromPoint(p.x,p.y);
         if(!hit||!scene!.contains(hit)||hit.closest(".at-hero-copy,a,button,[role='button']"))return null;
         const r=glass.getBoundingClientRect();
@@ -115,8 +182,13 @@ export default function Hero(){
       function paintPointer(){
         frame=0;if(!point||drag)return;
         const moved=mouseSample;mouseSample=false;
-        const r=scene!.getBoundingClientRect();
-        if(r.width)mist(gsap.utils.clamp(-1,1,2*(point.x-r.left)/r.width-1)*24.5);
+        // A scroll frame only needs to re-test a logo the pointer was already
+        // over; an idle pointer cannot enter it as content passes underneath.
+        if(!moved&&!inside)return;
+        if(moved){
+          const r=scene!.getBoundingClientRect();
+          if(r.width)mist(gsap.utils.clamp(-1,1,2*(point.x-r.left)/r.width-1)*24.5);
+        }
         const hit=logoArea(point);
         if(!hit){
           if(inside){inside=false;pendingSpin=false;beginRecovery();}
@@ -203,7 +275,7 @@ export default function Hero(){
         scene.removeEventListener("pointercancel",release);scene.removeEventListener("lostpointercapture",release);
         window.removeEventListener("blur",blur);window.removeEventListener("scroll",queue);
         window.removeEventListener("axios-scroll-frame",queue);clearCapture();
-        cleanEntrance();cleanWeight();magnets.forEach(clean=>clean());
+        cleanWeight();magnets.forEach(clean=>clean());
         Object.assign(settings,{x:0,y:0,turn:0,spinPitch:0,lightX:0,lightY:0,energy:0});
         settings.facets.forEach(facet=>Object.assign(facet,{u:0,v:0,depth:0}));
         paint();
@@ -218,7 +290,11 @@ export default function Hero(){
     <div className="at-container at-hero-inner">
       <div className="at-hero-copy">
         <p className="at-hero-label">AXIOS Development Club <span>·</span> IIIT Bhopal</p>
-        <h1 id="at-title" aria-label="Think. Create. Repeat."><span><b data-at-word><span data-at-scroll-word><span data-at-enter-word><ProximityWord word="Think."/></span></span>{" "}<span data-at-scroll-word><span data-at-enter-word><ProximityWord word="Create."/></span></span></b></span><span><b data-at-word><span data-at-scroll-word><span data-at-enter-word><ProximityWord word="Repeat."/></span></span></b></span></h1>
+        <h1 id="at-title" aria-label="Think. Create. Repeat.">
+          <span className="at-hero-think"><b data-at-word><span data-at-scroll-word><span data-at-enter-word><ProximityWord word="Think."/></span></span></b></span>
+          <span className="at-hero-create"><b data-at-word><span data-at-scroll-word><span data-at-enter-word><ProximityWord word="Create."/></span></span></b></span>
+          <span className="at-hero-repeat"><b data-at-word><span data-at-scroll-word><span data-at-enter-word><ProximityWord word="Repeat."/></span></span></b></span>
+        </h1>
         <div className="at-hero-actions" data-at-intro><p>Six technical domains. A place to learn by building alongside other students at IIIT Bhopal.</p><div className="at-action-pair">
           <a className="at-magnet" href="#domains" data-at-magnet><span className="at-button at-button-primary">Explore domains <ArrowUpRight size={17}/></span></a>
           <a className="at-magnet" href="#about" data-at-magnet><span className="at-text-link">Meet AXIOS <ArrowDown size={16}/></span></a>

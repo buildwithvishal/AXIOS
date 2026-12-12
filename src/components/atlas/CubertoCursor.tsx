@@ -95,6 +95,7 @@ export function CubertoCursor() {
       const controller = new AbortController();
       const event = { passive: true, signal: controller.signal };
       let point: Point | null = null;
+      let pointerHit: Element | null = null;
       let visible = false;
       let selecting = false, dragging = false;
       let selectionStart: Point | null = null;
@@ -121,6 +122,7 @@ export function CubertoCursor() {
       };
       const forget = () => {
         point = null;
+        pointerHit = null;
         selecting = false;
         selectionStart = null;
         needsScrollSync = false;
@@ -132,8 +134,14 @@ export function CubertoCursor() {
         needsScrollSync = false;
         if (!point) return;
         const { x, y } = point;
-        const hit = x >= 0 && y >= 0 && x < root.clientWidth && y < innerHeight
-          ? document.elementFromPoint(x, y) : null;
+        const sampled=pointerHit;
+        pointerHit=null;
+        // A normal mouse move already supplies Chrome's hit. Re-read only
+        // after scroll/layout motion or a captured event without a real hit.
+        const hit = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight
+          ? !scrolled && sampled?.isConnected ? sampled :
+            x < root.clientWidth ? document.elementFromPoint(x,y) : null
+          : null;
         const modal = hit?.closest<HTMLDialogElement>(galleryDialog);
         if (selecting || dragging || !hit || (!modal && !hit.closest(".at-site")) || hit.closest(native)) {
           hide();
@@ -194,6 +202,7 @@ export function CubertoCursor() {
         }
         if (dragging) return;
         point = { x: e.clientX, y: e.clientY };
+        pointerHit = e.target instanceof Element && !e.target.hasPointerCapture(e.pointerId) ? e.target : null;
         if (selectionStart && e.buttons === 1 &&
             Math.hypot(point.x - selectionStart.x, point.y - selectionStart.y) > 3) selecting = true;
         queue();
@@ -238,6 +247,7 @@ export function CubertoCursor() {
       window.addEventListener("drop", endDrag, event);
       window.addEventListener("scroll", scroll, event);
       window.addEventListener("axios-scroll-frame", scroll, event);
+      window.addEventListener("axios-cursor-frame", scroll, event);
       window.addEventListener("resize", scroll, event);
       window.addEventListener("keydown", keyboard, event);
       document.addEventListener("selectionchange", selection, event);

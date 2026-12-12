@@ -5,10 +5,10 @@ import { bladeClip,bladeShift,faceOrigin,faceScale,logoHeight,logoWidth,placemen
 import { makeGlassSides } from "./GlassSides";
 
 export type GlassFacet={u:number;v:number;depth:number};
-export type GlassView={x:number;y:number;turn:number;spinPitch:number;progress:number;lightX:number;lightY:number;energy:number;facets:GlassFacet[]};
+export type GlassView={x:number;y:number;turn:number;spinPitch:number;progress:number;lightX:number;lightY:number;energy:number;facets:GlassFacet[];reveal:{amount:number;offset:number}[]};
 export const glassScale=(width:number,height:number)=>[Math.min(.79,.63*height/width*1.19),.63] as const;
 export function makeGlassView():GlassView{
-  return {x:0,y:0,turn:0,spinPitch:0,progress:0,lightX:0,lightY:0,energy:0,facets:Array.from({length:3},()=>({u:0,v:0,depth:0}))};
+  return {x:0,y:0,turn:0,spinPitch:0,progress:0,lightX:0,lightY:0,energy:0,facets:Array.from({length:3},()=>({u:0,v:0,depth:0})),reveal:Array.from({length:3},()=>({amount:1,offset:0}))};
 }
 /** Identify the three connected alpha shapes in the checked-in logo art.
  * This labels source pixels, not drawn substitute triangles. */
@@ -63,12 +63,19 @@ attribute vec4 g;
 attribute float island;
 uniform vec2 camera, scale, faceScale, texel;
 uniform vec2 placements[3];
+uniform vec3 rise;
 uniform float turn, progress, reflection, depth, wall, face;
 varying vec2 uv, sampleUv;
 varying vec3 normal;
+varying float piece;
 void main(){
+  piece=island;
   vec2 placement=island<.5?placements[0]:island<1.5?placements[1]:placements[2];
-  uv=wall>.5?a*faceScale+placement:vec2(a.x*.5+.5,.5-.5*a.y);
+  float drift=island<.5?rise.x:island<1.5?rise.y:rise.z;
+  // Extend only the introductory face plane so the moving base is not clipped.
+  float margin=max(max(rise.x,rise.y),rise.z);
+  uv=wall>.5?a*faceScale+placement+vec2(0.,drift):
+    vec2(a.x*.5+.5,.5-.5*a.y+(a.y<0.?margin:0.));
   sampleUv=a-vec2(g.y,-g.z)*texel*4.;
   vec3 p=vec3(vec2(uv.x*2.-1.,1.-uv.y*2.)*scale,depth*(wall>.5?g.x:face));
   float sx=sin(camera.y),cx=cos(camera.y),sy=sin(camera.x+turn),cy=cos(camera.x+turn);
@@ -89,30 +96,37 @@ const fragment = `
 precision mediump float;
 uniform sampler2D artwork, pieceMap;
 uniform vec2 camera, light, faceScale, placements[3], texel;
-uniform vec3 facets[3];
+uniform vec3 facets[3], reveal, rise;
 uniform float progress, reflection, energy, wall;
 varying vec2 uv, sampleUv;
 varying vec3 normal;
+varying float piece;
 vec4 premult(vec4 color){return vec4(color.rgb*color.a,color.a);}
 void main(){
   if(wall>.5){
+    float visible=piece<.5?reveal.x:piece<1.5?reveal.y:reveal.z;
+    if(visible<.002)discard;
     vec4 original=texture2D(artwork,clamp(sampleUv,0.,1.));
     vec3 n=normalize(normal),key=normalize(vec3(-.52-light.x*.36,.63-light.y*.28,.8));
     float diffuse=max(dot(n,key),0.);
     float edgeLight=pow(max(dot(n,normalize(key+vec3(0.,0.,1.))),0.),4.);
     vec3 edge=mix(vec3(.19,.47,.59),original.rgb,smoothstep(.25,.94,original.a)*.65);
     edge=edge*(.70+diffuse*.27)+vec3(.38,.61,.67)*(edgeLight*.116);
-    gl_FragColor=vec4(edge,.96*(1.-progress*.68));
+    gl_FragColor=vec4(edge,visible*.96*(1.-progress*.68));
     return;
   }
   // Invert each fixed placement and pick the matching original alpha island.
   // The source texture is unchanged in every state, including the backside.
-  vec2 a=(uv-placements[0])/faceScale,b=(uv-placements[1])/faceScale,c=(uv-placements[2])/faceScale;
+  vec2 a=(uv-placements[0]-vec2(0.,rise.x))/faceScale;
+  vec2 b=(uv-placements[1]-vec2(0.,rise.y))/faceScale;
+  vec2 c=(uv-placements[2]-vec2(0.,rise.z))/faceScale;
   float ia=texture2D(pieceMap,a).r;
   float ib=texture2D(pieceMap,b).r;
   float ic=texture2D(pieceMap,c).r;
   bool first=abs(ia-.251)<.05,second=abs(ib-.502)<.05,third=abs(ic-.753)<.05;
   if(!(first||second||third))discard;
+  float visible=first?reveal.x:second?reveal.y:reveal.z;
+  if(visible<.002)discard;
   vec2 px=first?a:second?b:c;
   float tag=first?ia:second?ib:ic;
   vec4 art=texture2D(artwork,px);
@@ -140,7 +154,7 @@ void main(){
   vec3 glass=mix(material,vec3(.33,.67,.77),.15);
   glass=mix(glass,vec3(.89,.99,1.),min(.80,rim*.35+line*.22+highlight*.22+gleam));
   if(reflection>.5){glass=mix(glass,vec3(.64,.81,.86),.43);}
-  float alpha=art.a*(1.-progress*.68);
+  float alpha=art.a*visible*(1.-progress*.68);
   alpha*=reflection>.5?(.13+energy*.022*highlight)*smoothstep(.15,.92,uv.y):.96;
   gl_FragColor=vec4(glass,alpha);
 }
@@ -170,7 +184,7 @@ function mount(canvas:HTMLCanvasElement,state:GlassView,ground:HTMLSpanElement|n
   gl.activeTexture(gl.TEXTURE0);gl.uniform1i(location("artwork"),0);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const light=location("light"),energy=location("energy"),facetProps=location("facets[0]");
+  const light=location("light"),energy=location("energy"),facetProps=location("facets[0]"),reveal=location("reveal"),rise=location("rise");
   const depth=location("depth"),wall=location("wall"),face=location("face"),texel=location("texel");
   gl.uniform2f(location("faceScale"),...faceScale);
   gl.uniform2fv(location("placements[0]"),placements);
@@ -206,6 +220,8 @@ function mount(canvas:HTMLCanvasElement,state:GlassView,ground:HTMLSpanElement|n
       opticalDepth[i*3+2]=facet.depth;
     });
     gl.uniform3fv(facetProps,opticalDepth);
+    gl.uniform3f(reveal,state.reveal[0].amount,state.reveal[1].amount,state.reveal[2].amount);
+    gl.uniform3f(rise,state.reveal[0].offset,state.reveal[1].offset,state.reveal[2].offset);
     const front=Math.cos(state.x+state.turn)*Math.cos(state.y+state.spinPitch) >= 0 ? .5 : -.5;
     const bindFace=()=>{
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
@@ -281,7 +297,9 @@ export default function LogoGlass({ view, register }: {view:{current:GlassView};
       <defs>{bladeClip.map((points,i)=><clipPath id={"axios-glass-source-"+i} key={i}><polygon points={points}/></clipPath>)}</defs>
       <g transform={"translate("+faceOrigin.join(" ")+") scale("+faceScale.join(" ")+")"}>
         {bladeShift.map((xy,i)=><g key={i} transform={"translate("+xy.join(" ")+")"}>
-          <image href="/axios-mark-glass.png" width={logoWidth} height={logoHeight} clipPath={"url(#axios-glass-source-"+i+")"}/>
+          <g data-at-entry-crystal>
+            <image href="/axios-mark-glass.png" width={logoWidth} height={logoHeight} clipPath={"url(#axios-glass-source-"+i+")"}/>
+          </g>
         </g>)}
       </g>
     </svg>

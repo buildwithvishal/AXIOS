@@ -11,8 +11,29 @@ export const metadata: Metadata = {
   description: "AXIOS is the student technology community at IIIT Bhopal. Explore six technical domains, the team, and the club archive.",
 };
 
+// Set the Hero pose in the HTML before the browser can paint its settled state.
+// No JS, reduced motion, deep links or a slow hydration all get static content.
+const heroEntryBootstrap = String.raw`
+  (() => {
+    if (location.pathname !== "/" || (location.hash && location.hash !== "#top") ||
+        !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    const root = document.documentElement;
+    root.setAttribute("data-at-hero-entry", "pending");
+    const release = () => {
+      root.removeAttribute("data-at-hero-entry");
+      removeEventListener("scroll", onScroll);
+    };
+    const onScroll = () => {
+      if (!root.hasAttribute("data-at-hero-entry") || scrollY > 110) release();
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    setTimeout(release, 2400);
+  })();
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="en" data-type="software" className={manrope.variable+" "+space.variable+" h-full antialiased"}>
+  return <html lang="en" suppressHydrationWarning data-type="software" className={manrope.variable+" "+space.variable+" h-full antialiased"}>
+    <head><script dangerouslySetInnerHTML={{ __html: heroEntryBootstrap }} /></head>
     <body className="min-h-full flex flex-col">{children}</body>
   </html>;
 }

@@ -72,7 +72,7 @@ export function About() {
       // Separate the floating track, side entrance, and pointer surface.
       const entries = gsap.utils.toArray<HTMLElement>(".at-about-entry", list);
       const floats = gsap.utils.toArray<HTMLElement>(".at-about-float", list);
-      const syncCursor = () => window.dispatchEvent(new Event("axios-scroll-frame"));
+      const syncCursor = () => window.dispatchEvent(new Event("axios-cursor-frame"));
       gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: { id: "axios-about-cards", trigger: list, start: "top 90%", end: "bottom 8%", scrub: fine ? .35 : true },

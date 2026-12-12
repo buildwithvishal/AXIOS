@@ -18,12 +18,22 @@ export function bindVariableProximity(heading:HTMLElement){
   const from=620,to=700,radius=122;
   const input=letters.map(letter=>{
     const state={level:0};
+    let previousWeight="",previousY="";
     return gsap.quickTo(state,"level",{ease:"power2.out",duration:.27,onUpdate:()=>{
       const s=state.level;
-      letter.style.fontVariationSettings=`"wght" ${(from+(to-from)*s).toFixed(1)}`;
-      letter.style.transform=`translateY(${(-4*s).toFixed(2)}px)`;
+      const weight=`"wght" ${(from+(to-from)*s).toFixed(1)}`;
+      const y=`translateY(${(-4*s).toFixed(2)}px)`;
+      if(weight!==previousWeight){previousWeight=weight;letter.style.fontVariationSettings=weight;}
+      if(y!==previousY){previousY=y;letter.style.transform=y;}
     }});
   });
+  const targets=letters.map(()=>0);
+  const aim=(i:number,value:number)=>{
+    // Positions outside the proximity radius settle once, not on every move.
+    if(Math.abs(value-targets[i])<.001 && (value!==0||targets[i]===0))return;
+    targets[i]=value;
+    input[i](value);
+  };
   let rAF=0, px=0,py=0;
   const update=()=>{
     rAF=0;
@@ -33,10 +43,10 @@ export function bindVariableProximity(heading:HTMLElement){
       const r=letter.parentElement!.getBoundingClientRect();
       return strengthAt(Math.hypot(px-r.left-r.width/2,py-r.top-r.height/2),radius);
     });
-    amounts.forEach((value,i)=>input[i](value));
+    amounts.forEach((value,i)=>aim(i,value));
   };
   const move=(e:PointerEvent)=>{if(e.pointerType!=="mouse")return;px=e.clientX;py=e.clientY;if(!rAF)rAF=requestAnimationFrame(update);};
-  const leave=()=>{cancelAnimationFrame(rAF);rAF=0;input.forEach(set=>set(0));};
+  const leave=()=>{cancelAnimationFrame(rAF);rAF=0;input.forEach((_,i)=>aim(i,0));};
   heading.addEventListener("pointermove",move,{passive:true});
   heading.addEventListener("pointerleave",leave);
   window.addEventListener("blur",leave);

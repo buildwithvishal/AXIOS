@@ -25,8 +25,15 @@ export default function SmoothScene({children}:{children:ReactNode}){
       const revertChapters=installScrollChapters(page,!desktop);
       let frame=0,refreshFrame=0,live=true;
       const queueRefresh=()=>{if(!live||refreshFrame)return;refreshFrame=requestAnimationFrame(()=>{refreshFrame=0;if(live)ScrollTrigger.refresh();});};
-      let size="";const observer=new ResizeObserver(()=>{const next=page.offsetWidth+":"+page.scrollHeight;if(next!==size){size=next;queueRefresh();}});
-      observer.observe(page);document.fonts.ready.then(queueRefresh);
+      let size=[page.offsetWidth,page.offsetHeight];
+      const observer=new ResizeObserver(([entry])=>{
+        const box=entry?.borderBoxSize[0];
+        if(!box)return;
+        const next=[Math.round(box.inlineSize),Math.round(box.blockSize)];
+        if(next[0]!==size[0]||next[1]!==size[1]){size=next;queueRefresh();}
+      });
+      observer.observe(page,{box:"border-box"});
+      if(document.fonts.status==="loading")document.fonts.ready.then(queueRefresh);
       const go=(target:HTMLElement)=>{
         if(!smoother)return;
         smoother.scrollTo(target.id==="top"?0:Math.max(0,smoother.offset(anchorBox(target),"top 96px")),false);

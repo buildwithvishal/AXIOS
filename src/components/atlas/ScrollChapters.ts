@@ -1,6 +1,6 @@
 "use client";
 
-import { gsap, Flip, SplitText } from "./motion";
+import { gsap, SplitText } from "./motion";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 
@@ -29,28 +29,6 @@ function animateAbout(page:HTMLElement, compact:boolean){
       return tl;
     },
   });
-}
-
-/** Capture alternate arrangement and scrub Flip's playhead: GreenSock vYMzKZx. */
-function animateDomains(page:HTMLElement, compact:boolean){
-  const drawing=by<HTMLElement>(page,".at-domain-drawing");
-  const panel=by<HTMLElement>(page,".at-domain-panel");
-  if(!drawing||!panel)return;
-  const pieces=all<HTMLElement>(drawing,"[data-at-domain-piece]");
-  if(!pieces.length)return;
-  if(compact){
-    return gsap.timeline({scrollTrigger:span("domains",panel,"clamp(top 91%)","clamp(top 48%)")})
-      .fromTo(pieces,{scale:.64,rotation:i=>i===0?-25:i===1?20:-10},
-        {scale:1,rotation:i=>i===0?0:i===1?22:-22,stagger:.09,duration:.67,ease:"power2.out"});
-  }
-  // This only measures decorative geometry; it never moves the real tab rail
-  // or changes the selected domain. React may swap the icon inside its wrapper.
-  drawing.dataset.atDomainSeed="";
-  const packed=Flip.getState(pieces);
-  delete drawing.dataset.atDomainSeed;
-  const flip=Flip.to(packed,{targets:pieces,scale:true,paused:true,ease:"none",simple:true});
-  const tl=gsap.timeline({scrollTrigger:span("domains",panel,"clamp(top 87%)","clamp(top 39%)")});
-  return tl.fromTo(flip,{progress:1},{progress:0,duration:1,ease:"none"});
 }
 
 /** Draw and follow the same path, as in GreenSock WNjWLXe. Only real years are used. */
@@ -146,7 +124,7 @@ export function installScrollChapters(page:HTMLElement, compact:boolean){
   const ctx=gsap.context(()=>{
     const about=animateAbout(page,compact);
     if(about)cleanups.push(()=>about.revert());
-    animateDomains(page,compact);
+
     animateJourney(page,compact);
     const selectors:Record<Profile,string>={
       events:"#at-events-title",team:"#at-team-title",partners:".at-partner-head h2",

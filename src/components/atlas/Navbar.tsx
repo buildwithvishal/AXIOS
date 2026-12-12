@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { gsap,motion,useGSAP } from "./motion";
+import { gsap,motion,ScrollTrigger,useGSAP } from "./motion";
 
 const nav = [["about","About"],["domains","Domains"],["journey","Journey"],["events","Events"],["team","Team"],["gallery","Gallery"]] as const;
 
@@ -40,18 +40,79 @@ export default function Navbar() {
       .from(".at-nav nav a",{y:5,opacity:.15,stagger:.023,duration:.24},.09);
   },{scope:root,dependencies:[open],revertOnUpdate:true});
   useEffect(() => {
-    let frame=0;
-    const sync=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;
-      const ids=["top",...nav.map(([id])=>id),"contact"];
-      const active=ids.filter(id=>{const node=document.getElementById(id);const slot=node?.parentElement?.classList.contains("pin-spacer")?node.parentElement:node;return (slot?.getBoundingClientRect().top??Infinity)<=Math.min(175,innerHeight*.26);}).at(-1);
-      const atBottom=window.scrollY>=document.documentElement.scrollHeight-innerHeight-6;
-      const currentId=atBottom&&location.hash!=="#gallery"?"contact":active;
-      setCurrent(currentId==="top" ? "" : currentId ?? "");
+    const page=document.getElementById("smooth-content");
+    if(!page)return;
+    const ids=["top",...nav.map(([id])=>id),"contact"];
+    const sections=ids.map(id=>document.getElementById(id));
+    let frame=0,dirty=true,limit=0,published="";
+    let offsets:number[]=[];
+    const publish=(id:string|undefined)=>{
+      const next=id==="top"?"":id??"";
+      if(next!==published){published=next;setCurrent(next);}
+    };
+    const sync=()=>{if(frame)return;frame=requestAnimationFrame(()=>{
+      frame=0;
+      // All natural slots move in the same smooth-content coordinate space.
+      // Read one live offset per frame; remeasure individual slots only on reflow.
+      const top=page.getBoundingClientRect().top;
+      if(dirty){
+        dirty=false;
+        limit=document.documentElement.scrollHeight-innerHeight-6;
+        offsets=sections.map(node=>{
+          const slot=node?.parentElement?.classList.contains("pin-spacer")?node.parentElement:node;
+          return (slot?.getBoundingClientRect().top??Infinity)-top;
+        });
+      }
+      let active:string|undefined;
+      const edge=Math.min(175,innerHeight*.26)-top;
+      for(let i=0;i<ids.length;i++)if(offsets[i]<=edge)active=ids[i];
+      publish(scrollY>=limit&&location.hash!=="#gallery"?"contact":active);
     });};
-    const jump=(e:Event)=>{const id=(e as CustomEvent<string>).detail;setCurrent(id==="top"?"":id);};
+    const invalidate=()=>{dirty=true;sync();};
+    const jump=(e:Event)=>publish((e as CustomEvent<string>).detail);
+    const resize=new ResizeObserver(invalidate);
+    resize.observe(page);
+    sections.forEach(node=>{if(node)resize.observe(node);});
+    ScrollTrigger.addEventListener("refresh",invalidate);
     window.addEventListener("axios-section-jump",jump);window.addEventListener("hashchange",sync);
-    sync();window.addEventListener("scroll",sync,{passive:true});window.addEventListener("resize",sync);window.addEventListener("axios-scroll-frame",sync);
-    return()=>{cancelAnimationFrame(frame);window.removeEventListener("axios-section-jump",jump);window.removeEventListener("hashchange",sync);window.removeEventListener("scroll",sync);window.removeEventListener("resize",sync);window.removeEventListener("axios-scroll-frame",sync);};
+    sync();window.addEventListener("scroll",sync,{passive:true});window.addEventListener("resize",invalidate);
+    window.addEventListener("axios-scroll-frame",sync);
+    return()=>{
+      cancelAnimationFrame(frame);resize.disconnect();ScrollTrigger.removeEventListener("refresh",invalidate);
+      window.removeEventListener("axios-section-jump",jump);window.removeEventListener("hashchange",sync);
+      window.removeEventListener("scroll",sync);window.removeEventListener("resize",invalidate);
+      window.removeEventListener("axios-scroll-frame",sync);
+    };
+  },[]);
+  useEffect(()=>{
+    const header=root.current;
+    if(!header||!("IntersectionObserver" in window))return;
+    const darkSurfaces=document.querySelectorAll(
+      '.at-about-piece[data-at-cursor-surface="dark"], .at-cylinder-stage, .at-footer',
+    );
+    let observer:IntersectionObserver|undefined;
+    const watch=()=>{
+      observer?.disconnect();
+      // Observe only the fixed header band, rather than hit-testing on each scroll frame.
+      const top=Math.round(parseFloat(getComputedStyle(header).top)||0);
+      const bottom=Math.max(0,innerHeight-top-header.offsetHeight);
+      const underGlass=new Set<Element>();
+      observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(entry.isIntersecting)underGlass.add(entry.target);
+          else underGlass.delete(entry.target);
+        });
+        header.toggleAttribute("data-glass-contrast",underGlass.size>0);
+      },{rootMargin: -top+"px 0px "+-bottom+"px 0px"});
+      darkSurfaces.forEach(surface=>observer?.observe(surface));
+    };
+    watch();
+    window.addEventListener("resize",watch,{passive:true});
+    return()=>{
+      observer?.disconnect();
+      window.removeEventListener("resize",watch);
+      header.removeAttribute("data-glass-contrast");
+    };
   },[]);
   useEffect(()=>{
     if(!open)return;
