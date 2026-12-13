@@ -1,0 +1,44 @@
+
+.ats-site .ats-sponsor-layout,.ats-site .ats-outreach-layout {
+  display:grid; grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);
+  align-items:start; gap:clamp(24px,4vw,72px);
+}
+.ats-site :is(.ats-sponsors,.ats-outreach) h2 { margin-top:0; font-size:clamp(30px,4vw,59px); }
+.ats-site p.ats-section-note { margin-top:14px; max-width:33ch; line-height:1.58; color:var(--at-muted); }
+.ats-site .ats-sponsor-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.ats-site .ats-sponsor-card {
+  display:grid; align-content:center; justify-items:center; gap:12px; min-height:155px; height:100%;
+  padding:15px 11px; text-align:center; border:1px solid #b5d0dc; border-radius:15px;
+  background:linear-gradient(147deg,#f8fcfd,#e6f1f5); box-shadow:inset 0 1px white;
+  transition:transform .26s ease-out,border-color .26s;
+}
+.ats-site .ats-logo-slot { display:grid; place-items:center; width:100%; aspect-ratio:3/1.3; }
+.ats-site .ats-logo-slot img { width:min(100%,120px); height:auto; max-height:78px; object-fit:contain; }
+.ats-site .ats-sponsor-card h3 { font-family:inherit; color:var(--at-muted); font-weight:650; font-size:13px; }
+.ats-site .ats-outreach-groups { display:grid; gap:28px; min-width:0; }
+.ats-site .ats-outreach-group > h3 { font-size:clamp(20px,2.35vw,30px); font-weight:630; margin-bottom:13px; }
+.ats-site .ats-outreach-row { --ats-gap:clamp(14px,1.9vw,27px); gap:var(--ats-gap); }
+.ats-site .ats-outreach-row[data-row="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ats-site .ats-outreach-row[data-row="2"] {
+  grid-template-columns:repeat(2,minmax(0,1fr)); width:calc((200% - var(--ats-gap)) / 3);
+}
+.ats-site .ats-outreach-row .atc-person-copy { padding:clamp(13px,1.5vw,21px); gap:5px; }
+.ats-site .ats-outreach-row h4 { margin:0; font-family:var(--font-at-display),var(--font-geist-sans),sans-serif; font-weight:650; font-size:clamp(19px,1.75vw,25px); line-height:1.15; text-wrap:balance; }
+.ats-site p.ats-role { font-size:14px; font-weight:630; }
+.ats-site p.ats-contact-pending { font-size:14px; margin:3px 0 5px; }
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .ats-site .ats-sponsor-grid li:hover .ats-sponsor-card { transform:translateY(-3px); border-color:#83aeba; }
+}
+@media(max-width:1010px) {
+  .ats-site .ats-sponsor-layout,.ats-site .ats-outreach-layout { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:680px) {
+  .ats-site .ats-sponsor-grid,.ats-site .ats-outreach-row[data-row="3"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ats-site .ats-outreach-row[data-row="2"] { width:100%; }
+}
+@media(max-width:440px) {
+  .ats-site .ats-outreach-row[data-row] { grid-template-columns:minmax(0,1fr); }
+  .ats-site .ats-sponsor-grid { grid-template-columns:minmax(0,1fr); }
+  .ats-site .ats-sponsor-card { grid-template-columns:96px 1fr; justify-items:start; text-align:left; min-height:75px; gap:12px; padding:8px 12px; }
+}
+

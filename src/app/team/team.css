@@ -1,0 +1,37 @@
+
+.att-site .att-group:nth-of-type(even) { background:#eaf4f6; }
+.att-site .att-group h2 { margin-top:0; }
+.att-site .att-group-note { margin-top:12px; color:var(--at-muted); line-height:1.56; }
+.att-site .att-roster {
+  --att-gap:clamp(15px,1.8vw,25px);
+  display:grid; position:relative; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:stretch;
+  gap:var(--att-gap); margin-top:clamp(19px,3vw,39px);
+}
+.att-site .att-static { width:min(295px,100%); grid-template-columns:minmax(0,1fr); margin-inline:auto; }
+.att-site .att-pair { width:min(620px,100%); margin-inline:auto; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.att-roster > li { position:relative; }
+.att-roster > li[data-att-raised] { z-index:2; }
+.att-site .att-roster .atc-person { height:100%; }
+.att-site .att-roster .atc-portrait { aspect-ratio:640/432; }
+.att-site .att-roster :is(.att-designation,.att-contact-status) { margin-top:6px; line-height:1.42; font-size:14px; }
+.att-site .att-roster .att-designation { font-weight:630; }
+.att-site .att-roster .atc-person-social { margin-top:11px; }
+.att-site .att-roster .atc-person-social a { width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#e6f1f5; }
+.att-site .att-wave h3 { font-size:clamp(17px,1.7vw,25px); line-height:1.12; }
+.att-site .att-wave .atc-person-copy { padding:clamp(11px,1.35vw,19px); }
+.att-site [data-att-wave-face] { transform-origin:center; }
+.att-site [data-att-tapped] .atc-person { border-color:#6298ab; background:#e4f2f5; }
+@media (max-width:1250px) {
+  .att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (max-width:850px) {
+  .att-site .att-wave,.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:560px) {
+  .att-site .att-wave,.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:365px) {
+  .att-site .att-pair,.att-site .att-wave,.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:minmax(0,1fr); }
+}
+

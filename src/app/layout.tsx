@@ -31,9 +31,29 @@ const heroEntryBootstrap = String.raw`
   })();
 `;
 
+// Keep the first paint in sync with the dedicated-page GSAP entrance.
+const interiorEntryBootstrap = String.raw`
+  (() => {
+    if (!/^\/(contact|sponsor-us|team)\/?$/.test(location.pathname) || location.hash ||
+        !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    const root = document.documentElement;
+    root.setAttribute("data-at-interior-entry", "pending");
+    const release = () => {
+      if (root.getAttribute("data-at-interior-entry") === "pending")
+        root.setAttribute("data-at-interior-entry", "skip");
+      removeEventListener("scroll", onScroll);
+    };
+    const onScroll = () => {
+      if (scrollY > 90 || !root.hasAttribute("data-at-interior-entry")) release();
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    setTimeout(release, 1600);
+  })();
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return <html lang="en" suppressHydrationWarning data-type="software" className={manrope.variable+" "+space.variable+" h-full antialiased"}>
-    <head><script dangerouslySetInnerHTML={{ __html: heroEntryBootstrap }} /></head>
+    <head><script dangerouslySetInnerHTML={{ __html: heroEntryBootstrap }} /><script dangerouslySetInnerHTML={{ __html: interiorEntryBootstrap }} /></head>
     <body className="min-h-full flex flex-col">{children}</body>
   </html>;
 }

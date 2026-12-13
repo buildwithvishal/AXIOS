@@ -1,15 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import Link from "next/link";
+import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { gsap,motion,ScrollTrigger,useGSAP } from "./motion";
 
-const nav = [["about","About"],["domains","Domains"],["journey","Journey"],["events","Events"],["team","Team"],["gallery","Gallery"]] as const;
+import { siteNav as nav, siteHref } from "./siteNav";
+const trackedSections = ["top","about","domains","journey","events","team","sponsors","gallery","contact"] as const;
 
-export default function Navbar() {
+export default function Navbar({contactPage=false,sponsorPage=false,teamPage=false}:{contactPage?:boolean;sponsorPage?:boolean;teamPage?:boolean}) {
+  const dedicated=contactPage?"contact":sponsorPage?"sponsors":teamPage?"team":null;
   const [open,setOpen] = useState(false);
-  const [current,setCurrent] = useState("");
+  const [current,setCurrent] = useState("top");
   const root=useRef<HTMLElement>(null),toggle=useRef<HTMLButtonElement>(null), pill=useRef<HTMLSpanElement>(null), menu=useRef<HTMLElement>(null);
   useGSAP(()=>{
     const rail=menu.current, glass=pill.current;
@@ -23,7 +26,7 @@ export default function Navbar() {
         else gsap.to(glass,{...properties,duration:.36,ease:motion.settle,overwrite:true});
       }
       const hovered=(e:PointerEvent)=>{if(e.pointerType==="touch")return;const link=e.target instanceof Element?e.target.closest("a"):null;if(link)place(link);};
-      const selected=()=>rail.querySelector('[aria-current="location"]');
+      const selected=()=>rail.querySelector("a[aria-current]");
       const reset=()=>place(selected());
       const mutation=new MutationObserver(reset);mutation.observe(rail,{subtree:true,attributes:true,attributeFilter:["aria-current"]});
       const resize=new ResizeObserver(()=>place(selected(),true));resize.observe(rail);
@@ -40,14 +43,15 @@ export default function Navbar() {
       .from(".at-nav nav a",{y:5,opacity:.15,stagger:.023,duration:.24},.09);
   },{scope:root,dependencies:[open],revertOnUpdate:true});
   useEffect(() => {
+    if(dedicated)return;
     const page=document.getElementById("smooth-content");
     if(!page)return;
-    const ids=["top",...nav.map(([id])=>id),"contact"];
+    const ids=trackedSections;
     const sections=ids.map(id=>document.getElementById(id));
-    let frame=0,dirty=true,limit=0,published="";
+    let frame=0,dirty=true,limit=0,published="top";
     let offsets:number[]=[];
     const publish=(id:string|undefined)=>{
-      const next=id==="top"?"":id??"";
+      const next=id && nav.some(([linkId])=>linkId===id)?id:"";
       if(next!==published){published=next;setCurrent(next);}
     };
     const sync=()=>{if(frame)return;frame=requestAnimationFrame(()=>{
@@ -66,7 +70,14 @@ export default function Navbar() {
       let active:string|undefined;
       const edge=Math.min(175,innerHeight*.26)-top;
       for(let i=0;i<ids.length;i++)if(offsets[i]<=edge)active=ids[i];
-      publish(scrollY>=limit&&location.hash!=="#gallery"?"contact":active);
+      if(scrollY>=limit){
+        // Near the footer, multiple anchors can share the same maximum scroll position.
+        // Keep the requested visible section active when its offset cannot be reached.
+        const requested=location.hash.slice(1);
+        const index=ids.findIndex(id=>id===requested);
+        const clamped=index>=0&&Number.isFinite(offsets[index])&&offsets[index]-96>=limit;
+        publish(clamped?requested:"contact");
+      }else publish(active);
     });};
     const invalidate=()=>{dirty=true;sync();};
     const jump=(e:Event)=>publish((e as CustomEvent<string>).detail);
@@ -83,7 +94,7 @@ export default function Navbar() {
       window.removeEventListener("scroll",sync);window.removeEventListener("resize",invalidate);
       window.removeEventListener("axios-scroll-frame",sync);
     };
-  },[]);
+  },[dedicated]);
   useEffect(()=>{
     const header=root.current;
     if(!header||!("IntersectionObserver" in window))return;
@@ -121,16 +132,21 @@ export default function Navbar() {
     window.addEventListener("keydown",escape);window.addEventListener("pointerdown",outside,{passive:true});
     return()=>{window.removeEventListener("keydown",escape);window.removeEventListener("pointerdown",outside);};
   },[open]);
+  const Brand=dedicated?Link:"a";
   return <header ref={root} className="at-nav" data-at-cursor-compact><div className="at-nav-shell">
-    <a className="at-brand" href="#top" onClick={()=>setOpen(false)} aria-label="AXIOS Development Club home">
+    <Brand className="at-brand" href={dedicated?"/":"#top"} onClick={()=>setOpen(false)} aria-label="AXIOS Development Club home">
       <Image src="/axios-logo.png" alt="" width={44} height={44} preload/><span><strong>AXIOS</strong><small>Development Club</small></span>
-    </a>
+    </Brand>
     <nav ref={menu} id="at-nav-menu" data-open={open} aria-label="Primary">
       <span ref={pill} className="at-nav-indicator" aria-hidden="true"/>
-      {nav.map(([id,label])=><a key={id} href={"#"+id} onClick={()=>setOpen(false)} aria-current={current===id?"location":undefined}>{label}</a>)}
-      <a className="at-mobile-contact" href="#contact" onClick={()=>setOpen(false)}>Contact</a>
+      {nav.map(([id,label])=>{
+        const hasRoute=id==="contact"||id==="sponsors"||id==="team";
+        const Target=dedicated||hasRoute?Link:"a";
+        const href=dedicated||hasRoute?siteHref(id):"#"+id;
+        return <Target key={id} href={href} onClick={()=>setOpen(false)}
+          aria-current={dedicated?(id===dedicated?"page":undefined):(current===id?"location":undefined)}>{label}</Target>;
+      })}
     </nav>
-    <a className="at-nav-contact" href="#contact" aria-current={current==="contact"?"location":undefined}>Contact <ArrowUpRight size={15}/></a>
     <button ref={toggle} className="at-menu" type="button" aria-controls="at-nav-menu" aria-expanded={open} aria-label={open?"Close menu":"Open menu"} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
   </div></header>;
 }

@@ -5,7 +5,9 @@ import { gsap, useGSAP, ScrollSmoother, ScrollTrigger } from "./motion";
 import { installScrollChapters } from "./ScrollChapters";
 import { anchorBox, installLayeredSections } from "./LayeredSections";
 
-export default function SmoothScene({children}:{children:ReactNode}){
+export default function SmoothScene({children,variant="home"}:{children:ReactNode;variant?:"home"|"contact"|"sponsor"|"team"}){
+  const interior=variant!=="home";
+  const prefix=variant==="team"?"att-scroll":variant==="sponsor"?"ats-scroll":interior?"atc-scroll":"smooth";
   const wrapper=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null);
   useGSAP(()=>{
     const mm=gsap.matchMedia();
@@ -16,13 +18,14 @@ export default function SmoothScene({children}:{children:ReactNode}){
       const shell=wrapper.current,page=content.current;
       if(!shell||!page||!conditions?.animate)return;
       const desktop=!!conditions.desktop&&!matchMedia('(any-pointer: coarse)').matches;
+      if(interior&&!desktop)return;
       if(desktop)document.documentElement.classList.add("at-smoothing");
       const smoother=desktop?ScrollSmoother.create({
-        wrapper:shell,content:page,smooth:.38,smoothTouch:0,effects:true,
+        wrapper:shell,content:page,smooth:interior ? .23 : .38,smoothTouch:0,effects:!interior,
         normalizeScroll:false,onUpdate:()=>window.dispatchEvent(new Event("axios-scroll-frame")),
       }):null;
-      const revertLayers=installLayeredSections(page,desktop);
-      const revertChapters=installScrollChapters(page,!desktop);
+      const revertLayers=interior?undefined:installLayeredSections(page,desktop);
+      const revertChapters=interior?undefined:installScrollChapters(page,!desktop);
       let frame=0,refreshFrame=0,live=true;
       const queueRefresh=()=>{if(!live||refreshFrame)return;refreshFrame=requestAnimationFrame(()=>{refreshFrame=0;if(live)ScrollTrigger.refresh();});};
       let size=[page.offsetWidth,page.offsetHeight];
@@ -51,7 +54,7 @@ export default function SmoothScene({children}:{children:ReactNode}){
         const link=e.target instanceof Element?e.target.closest<HTMLAnchorElement>('a[href^="#"]'):null;
         if(!link?.hash)return;
         const target=document.getElementById(link.hash.slice(1));
-        if(!target)return;
+        if(!target||(interior&&!page.contains(target)))return;
         e.preventDefault();
         if(location.hash!==link.hash)history.pushState(null,"",link.hash);
         go(target);
@@ -70,15 +73,15 @@ export default function SmoothScene({children}:{children:ReactNode}){
         document.removeEventListener("click",align);
         window.removeEventListener("popstate",restore);
         cancelAnimationFrame(frame);
-        revertChapters();
+        revertChapters?.();
         live=false;observer.disconnect();cancelAnimationFrame(refreshFrame);
-        revertLayers();
+        revertLayers?.();
         smoother?.kill();
         document.documentElement.classList.remove("at-smoothing");
       };
     });
     return ()=>mm.revert();
-  },{scope:wrapper});
+  },{scope:wrapper,dependencies:[interior],revertOnUpdate:true});
 
-  return <div id="smooth-wrapper" ref={wrapper}><div id="smooth-content" ref={content}>{children}</div></div>;
+  return <div id={prefix+"-wrapper"} ref={wrapper}><div id={prefix+"-content"} ref={content}>{children}</div></div>;
 }
