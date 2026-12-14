@@ -25,7 +25,7 @@
 .ats-site .ats-outreach-row .atc-person-copy { padding:clamp(13px,1.5vw,21px); gap:5px; }
 .ats-site .ats-outreach-row h4 { margin:0; font-family:var(--font-at-display),var(--font-geist-sans),sans-serif; font-weight:650; font-size:clamp(19px,1.75vw,25px); line-height:1.15; text-wrap:balance; }
 .ats-site p.ats-role { font-size:14px; font-weight:630; }
-.ats-site p.ats-contact-pending { font-size:14px; margin:3px 0 5px; }
+.ats-site .ats-outreach-row .atc-person-social { margin-top:5px; }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .ats-site .ats-sponsor-grid li:hover .ats-sponsor-card { transform:translateY(-3px); border-color:#83aeba; }
 }

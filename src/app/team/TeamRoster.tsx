@@ -6,20 +6,19 @@ import { type MouseEvent, useRef, useState } from "react";
 import { ContactIcon } from "@/app/contact/ContactIcon";
 import { telHref } from "@/app/contact/details";
 import { useCoordinatorRow } from "@/components/atlas/useCoordinatorRow";
-import type { TeamMember } from "./teamContent";
+import type { TeamMember } from "@/data/axiosMembers";
 import { useClothWave } from "./useClothWave";
 
-function Profile({person,wave}:{person:TeamMember;wave:boolean}) {
+function Profile({person,wave,showPhone}:{person:TeamMember;wave:boolean;showPhone:boolean}) {
   return <article className="atc-person" data-att-wave-face={wave?true:undefined}>
     <div className="atc-portrait-frame">
-      <Image className="atc-portrait" src={person.portrait} alt="" width={640} height={432}
+      <Image className="atc-portrait" src={person.portrait} alt={person.hasPortrait?"Portrait of "+(person.name||person.designation||"AXIOS member"):""} loading="lazy" width={640} height={432}
         sizes={wave?"(max-width: 365px) 88vw, (max-width: 560px) 45vw, (max-width: 860px) 30vw, (min-width: 1251px) 24vw, 28vw":"(max-width: 365px) 88vw, (max-width: 620px) 45vw, 295px"}/>
     </div>
     <div className="atc-person-copy">
-      <h3>{person.name}</h3>
-      {person.designation&&<p className="att-designation">{person.designation}{person.domain?" · "+person.domain:""}</p>}
-      {person.phone?<a className="atc-person-phone" href={telHref(person.phone)}><Phone className="atc-contact-icon" aria-hidden="true"/>{person.phone}</a>:
-        <p className="att-contact-status">Contact details pending</p>}
+      <h3>{person.name||person.designation}</h3>
+      {person.name&&person.designation&&<p className="att-designation">{person.designation}</p>}
+      {showPhone&&person.phone?<a className="atc-person-phone" href={telHref(person.phone)}><Phone className="atc-contact-icon" aria-hidden="true"/>{person.phone}</a>:null}
       <div className="atc-person-social">
         {person.email?<a href={"mailto:"+person.email} aria-label={"Email "+person.name}><ContactIcon type="email"/></a>:
           <span aria-hidden="true" title="Email not yet published"><ContactIcon type="email"/></span>}
@@ -50,7 +49,7 @@ export function TeamRoster({members,mode,id}:{members:TeamMember[];mode:"static"
     data-atc-reveal-side={paired?(i===0?"left":"right"):undefined}
     data-att-wave-slot={wave?person.id:undefined}
     data-att-tapped={tapped===person.id?true:undefined}>
-    <Profile person={person} wave={wave}/>
+    <Profile person={person} wave={wave} showPhone={paired}/>
   </li>);
   if(paired)return <CoordinatorPair id={id}>{cards}</CoordinatorPair>;
   return <ul ref={list} className={"atc-roster att-roster att-"+mode} data-att-roster={id} aria-labelledby={id} onClick={wave?tap:undefined}>{cards}</ul>;

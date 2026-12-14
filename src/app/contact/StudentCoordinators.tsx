@@ -16,7 +16,7 @@ export function StudentCoordinators() {
       <ul className="atc-roster">{studentCoordinators.map(person=><li key={person.id} data-atc-student-slot data-atc-reveal>
         <article className="atc-person">
           <div className="atc-portrait-frame"><Image className="atc-portrait" src={person.portrait}
-            alt="" width={640} height={432} sizes="(max-width: 520px) 90vw, (max-width: 920px) 46vw, 360px" unoptimized/></div>
+            alt={"Portrait of "+person.name} loading="lazy" width={640} height={432} sizes="(max-width: 520px) 90vw, (max-width: 920px) 46vw, 360px"/></div>
           <div className="atc-person-copy">
             <h3>{person.name}</h3>
             <a className="atc-person-phone" href={telHref(person.phone)}><Phone className="atc-contact-icon" aria-hidden="true"/>{person.phone}</a>

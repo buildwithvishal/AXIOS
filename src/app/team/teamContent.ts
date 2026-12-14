@@ -1,16 +1,4 @@
-import { studentCoordinators } from "@/app/contact/details";
-
-export type TeamMember={
-  id:string;
-  name:string;
-  designation?:string;
-  portrait:string;
-  phone?:string;
-  domain?:string;
-  email?:string;
-  linkedIn?:string;
-  placeholder?:boolean;
-};
+import { assistantLeads, axiosLeads, representatives, studentCoordinators, type TeamMember } from "@/data/axiosMembers";
 type TeamGroup={
   id:string;
   title:string;
@@ -30,9 +18,9 @@ const temporary=(role:string,count:number):TeamMember[] => Array.from({length:co
 
 export const team:TeamGroup[]=[
   {id:"faculty",title:"Faculty Coordinators",motion:"static",members:temporary("Faculty Coordinator",1)},
-  {id:"coordinators",title:"Coordinators",motion:"pair",members:studentCoordinators.map(person=>({...person}))},
-  {id:"leads",title:"Leads",motion:"wave",description:"Profiles are placeholders until the roster is published.",members:temporary("Lead",12)},
-  {id:"assistant-leads",title:"Assistant Leads",motion:"wave",members:temporary("Assistant Lead",12)},
-  {id:"representatives",title:"Representatives",motion:"wave",members:temporary("Representative",10)},
+  {id:"coordinators",title:"Coordinators",motion:"pair",members:studentCoordinators},
+  {id:"leads",title:"Leads",motion:"wave",description:"Profiles are placeholders until the roster is published.",members:[...axiosLeads]},
+  {id:"assistant-leads",title:"Assistant Leads",motion:"wave",members:[...assistantLeads]},
+  {id:"representatives",title:"Representatives",motion:"wave",members:[...representatives]},
 ];
 

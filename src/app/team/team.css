@@ -9,29 +9,73 @@
 }
 .att-site .att-static { width:min(295px,100%); grid-template-columns:minmax(0,1fr); margin-inline:auto; }
 .att-site .att-pair { width:min(620px,100%); margin-inline:auto; grid-template-columns:repeat(2,minmax(0,1fr)); }
-.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(5,minmax(0,1fr)); }
+
 .att-roster > li { position:relative; }
 .att-roster > li[data-att-raised] { z-index:2; }
 .att-site .att-roster .atc-person { height:100%; }
 .att-site .att-roster .atc-portrait { aspect-ratio:640/432; }
-.att-site .att-roster :is(.att-designation,.att-contact-status) { margin-top:6px; line-height:1.42; font-size:14px; }
-.att-site .att-roster .att-designation { font-weight:630; }
+.att-site .att-roster .att-designation { margin-top:6px; line-height:1.42; font-size:14px; font-weight:630; }
 .att-site .att-roster .atc-person-social { margin-top:11px; }
 .att-site .att-roster .atc-person-social a { width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#e6f1f5; }
 .att-site .att-wave h3 { font-size:clamp(17px,1.7vw,25px); line-height:1.12; }
 .att-site .att-wave .atc-person-copy { padding:clamp(11px,1.35vw,19px); }
 .att-site [data-att-wave-face] { transform-origin:center; }
 .att-site [data-att-tapped] .atc-person { border-color:#6298ab; background:#e4f2f5; }
-@media (max-width:1250px) {
-  .att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+/* Two tracks per card keep its original width and let a short last row
+   sit in the center without changing DOM order or animation targets. */
+.att-site .att-wave { --att-tracks:8; grid-template-columns:repeat(var(--att-tracks),minmax(0,1fr)); }
+.att-site .att-wave > li { grid-column:span 2; }
+@media (min-width:1251px) {
+  .att-site .att-wave[data-att-roster="att-representatives"] { --att-tracks:10; }
+}
+@media (min-width:851px) {
+  .att-site .att-wave:not([data-att-roster="att-representatives"]) > li:nth-child(4n + 1):nth-last-child(3) { grid-column:2 / span 2; }
+}
+@media (851px <= width <= 1250px) {
+  .att-site .att-wave[data-att-roster="att-representatives"] > li:nth-child(4n + 1):nth-last-child(2) { grid-column:3 / span 2; }
 }
 @media (max-width:850px) {
-  .att-site .att-wave,.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .att-site .att-wave { --att-tracks:6; }
+}
+@media (560px < width <= 850px) {
+  .att-site .att-wave > li:nth-child(3n + 1):last-child { grid-column:3 / span 2; }
 }
 @media (max-width:560px) {
-  .att-site .att-wave,.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .att-site .att-wave { --att-tracks:4; }
+}
+@media (365px < width <= 560px) {
+  .att-site .att-wave > li:nth-child(odd):last-child { grid-column:2 / span 2; }
 }
 @media (max-width:365px) {
-  .att-site .att-pair,.att-site .att-wave,.att-site .att-wave[data-att-roster="att-representatives"] { grid-template-columns:minmax(0,1fr); }
+  .att-site .att-wave { --att-tracks:2; }
+  .att-site .att-pair { grid-template-columns:minmax(0,1fr); }
 }
 
+/* Balance the ten Assistant Leads without changing card width or DOM order. */
+@media (min-width:851px) {
+  .att-site .att-wave[data-att-roster="att-assistant-leads"]:has(> li:nth-child(10):last-child) > li:is(:nth-child(5),:nth-child(8)) {
+    grid-column:2 / span 2;
+  }
+}
+@media (560px < width <= 850px) {
+  .att-site .att-wave[data-att-roster="att-assistant-leads"]:has(> li:nth-child(10):last-child) > li:is(:nth-child(7),:nth-child(9)) {
+    grid-column:2 / span 2;
+  }
+}
+
+/* The tenth tablet card follows the ninth on the same centered row. */
+@media (560px < width <= 850px) {
+  .att-site .att-wave[data-att-roster="att-assistant-leads"] > li:nth-child(10):last-child {
+    grid-column:auto / span 2;
+  }
+}
+
+/* Ten Representatives at tablet width: two full rows and two centered pairs. */
+@media (560px < width <= 850px) {
+  .att-site .att-wave[data-att-roster="att-representatives"]:has(> li:nth-child(10):last-child) > li:is(:nth-child(7),:nth-child(9)) {
+    grid-column:2 / span 2;
+  }
+  .att-site .att-wave[data-att-roster="att-representatives"] > li:nth-child(10):last-child {
+    grid-column:auto / span 2;
+  }
+}
