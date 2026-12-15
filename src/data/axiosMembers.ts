@@ -40,7 +40,7 @@ export const axiosLeads = [
 
 export const outreachLead = axiosLeads.find(member=>member.id==="vivek-haldkar")!;
 
-// Verified Assistant Lead folders, with the existing technical-domain order first.
+// Assistant Leads first, followed by members from the other teams in the same Drive folder.
 export const assistantLeads = [
   { id:"rudra-mahajan", name:"Rudra Mahajan", designation:"Web Development Assistant Lead", domain:"Web Development", portrait:"/team/portraits/rudra-mahajan.webp", hasPortrait:true },
   { id:"app-development-assistant", name:"", designation:"App Development Assistant Lead", domain:"App Development", portrait:"/team/portraits/app-development-assistant.webp", hasPortrait:true },
@@ -52,6 +52,24 @@ export const assistantLeads = [
   { id:"nishant-pratap-singh", name:"Nishant Pratap Singh", designation:"Research Assistant Lead", domain:"Research", portrait:"/team/portraits/nishant-pratap-singh.webp", hasPortrait:true },
   { id:"naman-mangla", name:"Naman Mangla", designation:"DSA Assistant Lead", domain:"DSA", portrait:"/team/portraits/naman-mangla.webp", hasPortrait:true },
   { id:"harivasudevan", name:"Harivasudevan", designation:"Game Development Assistant Lead", domain:"Game Development", portrait:"/team/portraits/harivasudevan.webp", hasPortrait:true },
+  { id:"sammed-jain", name:"Sammed Jain", designation:"PR & Outreach Team", portrait:"/team/portraits/sammed-jain.webp", hasPortrait:true },
+  { id:"garvit-sharma", name:"Garvit Sharma", designation:"PR & Outreach Team", portrait:"/team/portraits/garvit-sharma.webp", hasPortrait:true },
+  { id:"daksh-meel", name:"Daksh Meel", designation:"PR & Outreach Team", portrait:"/team/portraits/daksh-meel.webp", hasPortrait:true },
+  { id:"janadath-smitha", name:"Janadath Smitha", designation:"PR & Outreach Team", portrait:"/team/portraits/janadath-smitha.webp", hasPortrait:true },
+  { id:"soumya-gour", name:"Soumya Gour", designation:"PR & Outreach Team", portrait:"/team/portraits/soumya-gour.webp", hasPortrait:true },
+  { id:"animesh-video-editor", name:"Animesh", designation:"Video Editor", portrait:"/team/portraits/animesh-video-editor.webp", hasPortrait:true },
+  { id:"nihal-malviya", name:"Nihal Malviya", designation:"Video Editor", portrait:"/team/portraits/nihal-malviya.webp", hasPortrait:true },
+  { id:"abhinav-gundiya", name:"Abhinav Gundiya", designation:"Video Editor", portrait:"/team/portraits/abhinav-gundiya.webp", hasPortrait:true },
+  { id:"arman-prajapati", name:"Arman Prajapati", designation:"Graphic Team", portrait:"/team/portraits/arman-prajapati.webp", hasPortrait:true },
+  { id:"vansh-jain", name:"Vansh Jain", designation:"Graphic Designer", portrait:"/team/portraits/vansh-jain.webp", hasPortrait:true },
+  { id:"vishishta-gautam", name:"Vishishta Gautam", designation:"Graphic Designer", portrait:"/team/portraits/vishishta-gautam.webp", hasPortrait:true },
+  { id:"isha-gupta", name:"Isha Gupta", designation:"Social Team", portrait:"/team/portraits/isha-gupta.webp", hasPortrait:true },
+  { id:"aaditya-zala", name:"Aaditya Zala", designation:"Social Team", portrait:"/team/portraits/aaditya-zala.webp", hasPortrait:true },
+  { id:"sanskrati-lahariya", name:"Sanskrati Lahariya", designation:"Social Team", portrait:"/team/portraits/sanskrati-lahariya.webp", hasPortrait:true },
+  { id:"pearl-khandelwal", name:"Pearl Khandelwal", designation:"Event Team", portrait:"/team/portraits/pearl-khandelwal.webp", hasPortrait:true },
+  { id:"ruchir-shukla", name:"Ruchir Shukla", designation:"Event Team", portrait:"/team/portraits/ruchir-shukla.webp", hasPortrait:true },
+  { id:"daksh-verma", name:"Daksh Verma", designation:"Event Team", portrait:"/team/portraits/daksh-verma.webp", hasPortrait:true },
+  { id:"tuhina-aktar", name:"Tuhina Aktar", designation:"Event Team", portrait:"/team/portraits/tuhina-aktar.webp", hasPortrait:true },
 ] as const satisfies readonly TeamMember[];
 
 // First Year Representatives verified against the supplied photo folders.
