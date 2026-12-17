@@ -46,12 +46,15 @@ export function TeamRoster({members,mode,id}:{members:TeamMember[];mode:"static"
   const cards=members.map((person,i)=><li key={person.id}
     data-atc-student-slot={paired?true:undefined}
     data-atc-reveal={paired?undefined:true}
-    data-atc-reveal-side={paired?(i===0?"left":"right"):undefined}
+    data-atc-reveal-side={paired?(i%2===0?"left":"right"):undefined}
     data-att-wave-slot={wave?person.id:undefined}
     data-att-tapped={tapped===person.id?true:undefined}>
     <Profile person={person} wave={wave} showPhone={paired}/>
   </li>);
-  if(paired)return <CoordinatorPair id={id}>{cards}</CoordinatorPair>;
+  if(paired)return <div className="att-coordinator-rows">
+    {Array.from({length:Math.ceil(cards.length/2)},(_,i)=>
+      <CoordinatorPair id={id} key={i}>{cards.slice(i*2,i*2+2)}</CoordinatorPair>)}
+  </div>;
   return <ul ref={list} className={"atc-roster att-roster att-"+mode} data-att-roster={id} aria-labelledby={id} onClick={wave?tap:undefined}>{cards}</ul>;
 }
 
