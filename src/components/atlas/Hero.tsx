@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { bindMagnet, gsap, motion, SplitText, useGSAP } from "./motion";
 import { ProximityWord, bindVariableProximity } from "./PointerInteractions";
@@ -8,15 +9,20 @@ import { faceScale, logoHeight } from "./GlassLayout";
 import LogoGlass, { glassScale, makeGlassView, type GlassView } from "./LogoGlass";
 
 export default function Hero(){
+  const pathname=usePathname();
   const root=useRef<HTMLElement>(null), view=useRef<GlassView>(makeGlassView()), repaint=useRef<(()=>void)|null>(null);
   const register=useCallback((fn:(()=>void)|null)=>{repaint.current=fn;},[]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const scene=root.current,doc=document.documentElement;
     const pending=()=>doc.getAttribute("data-at-hero-entry")==="pending";
-    if(!scene||!pending())return;
+    if(!scene||pathname!=="/")return;
     const release=()=>doc.removeAttribute("data-at-hero-entry");
-    const mayPlay=()=>matchMedia("(prefers-reduced-motion: no-preference)").matches
-      &&(!location.hash||location.hash==="#top")&&scrollY<110;
+    const allowsEntrance=()=>matchMedia("(prefers-reduced-motion: no-preference)").matches
+      &&(!location.hash||location.hash==="#top");
+    if(!allowsEntrance()){release();return;}
+    // Re-arm on every route activation, including restored Activity trees.
+    // This layout effect places the pre-paint pose before the next frame.
+    doc.setAttribute("data-at-hero-entry","pending");
     let context:ReturnType<typeof gsap.context>|undefined;
     let split:ReturnType<typeof SplitText.create>|undefined;
     let intro:gsap.core.Timeline|undefined;
@@ -43,14 +49,18 @@ export default function Hero(){
     };
     const finish=()=>intro?.progress(1);
     const skipOnScroll=()=>{if(scrollY>110)finish();};
+    const finishOnFocus=(event:FocusEvent)=>{
+      if(event.target instanceof Element&&event.target.closest("a,button,input,[role=button]"))finish();
+    };
     const clearListeners=()=>{
-      scene.removeEventListener("focusin",finish);
+      scene.removeEventListener("focusin",finishOnFocus);
       window.removeEventListener("scroll",skipOnScroll);
     };
     // Wait for the surviving dev-mode effect, with the pre-paint pose still in place.
     const start=requestAnimationFrame(()=>{
       if(!pending())return;
-      if(!mayPlay()){release();return;}
+      // Next can still report the outgoing route scroll during the layout effect.
+      if(!allowsEntrance()||scrollY>=110){release();return;}
       context=gsap.context(()=>{
         const header=document.querySelector(".at-nav-shell");
         const label=scene.querySelector(".at-hero-label");
@@ -93,7 +103,7 @@ export default function Hero(){
         }
         gsap.set(actions,{y:12,opacity:0});
         tl.to(actions,{y:0,opacity:1,duration:.34,stagger:.06,clearProps},1.88);
-        scene.addEventListener("focusin",finish);
+        scene.addEventListener("focusin",finishOnFocus);
         window.addEventListener("scroll",skipOnScroll,{passive:true});
         // All starting values are set before exposing the animated elements.
         release();
@@ -103,8 +113,9 @@ export default function Hero(){
     return()=>{
       cancelAnimationFrame(start);clearListeners();context?.revert();split?.revert();
       if(context)restoreCrystals();
+      release();
     };
-  },[]);
+  },[pathname]);
 
   useGSAP(()=>{
     const scene=root.current;if(!scene)return;

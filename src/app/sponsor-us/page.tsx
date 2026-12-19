@@ -7,7 +7,7 @@ import { ContactMotion } from "@/components/atlas/ContactInteractions";
 import { ContactLocation } from "@/components/atlas/ContactLocation";
 import { ContactFooter } from "@/components/atlas/ContactFooter";
 import { OutreachRow } from "./OutreachRow";
-import { outreachGroups, sponsorPlaceholders } from "./sponsorContent";
+import { outreachGroups, sponsorEntries } from "./sponsorContent";
 import "../atlas.css";
 import "../contact/contact.css";
 import "./sponsor.css";
@@ -34,30 +34,26 @@ export default function SponsorUsPage() {
               <p data-atc-intro>Partner with AXIOS and help shape a community of curious minds, passionate developers and future innovators.</p>
             </div>
           </section>
-          <section className="at-section ats-sponsors" data-atc-reveal-group aria-labelledby="ats-sponsors-title">
+          <section className="at-section ats-sponsors" data-empty={!sponsorEntries.length||undefined} data-atc-reveal-group aria-labelledby="ats-sponsors-title">
             <div className="at-container wrap ats-sponsor-layout">
               <div>
                 <h2 id="ats-sponsors-title" data-at-cursor-heading data-atc-reveal>Our Sponsors</h2>
-                <p className="ats-section-note" data-atc-reveal>These placeholders aren&apos;t endorsements or current sponsorships. Approved sponsor details will appear here.</p>
               </div>
-              <ul className="ats-sponsor-grid">
-                {sponsorPlaceholders.map(entry=><li key={entry.id} data-atc-reveal>
+              {sponsorEntries.length>0&&<ul className="ats-sponsor-grid">
+                {sponsorEntries.map(entry=><li key={entry.id} data-atc-reveal="card">
                   <div className="ats-sponsor-card">
                     <div className="ats-logo-slot"><Image src={entry.logo} alt="" width={144} height={96} sizes="120px"/></div>
                     <h3>{entry.name}</h3>
                   </div>
                 </li>)}
-              </ul>
+              </ul>}
             </div>
           </section>
           <section className="at-section atc-directory atc-students ats-outreach" data-atc-reveal-group aria-labelledby="ats-outreach-title">
             <div className="at-container wrap ats-outreach-layout">
-              <div>
-                <h2 id="ats-outreach-title" data-at-cursor-heading data-atc-reveal>PR &amp; Outreach Team</h2>
-                <p className="ats-section-note" data-atc-reveal>Team names and contact details are placeholders until the roster is published.</p>
-              </div>
+              <h2 id="ats-outreach-title" data-at-cursor-heading data-atc-reveal>PR &amp; Outreach Team</h2>
               <div className="ats-outreach-groups">
-                {outreachGroups.map(row=><OutreachRow key={row.id} id={"ats-"+row.id} title={row.title} members={row.members}/>)}
+                {outreachGroups.map(row=><OutreachRow key={row.id} id={row.id} label={row.label} members={row.members}/>)}
               </div>
             </div>
           </section>

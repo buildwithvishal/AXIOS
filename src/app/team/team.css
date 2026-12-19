@@ -15,7 +15,7 @@
 .att-site .att-roster .atc-person { height:100%; }
 .att-site .att-roster .atc-portrait { aspect-ratio:640/432; }
 .att-site .att-roster .att-designation { margin-top:6px; line-height:1.42; font-size:14px; font-weight:630; }
-.att-site .att-roster .atc-person-social { margin-top:11px; }
+.att-site .att-roster .atc-person-social { --atc-social-spacing:11px; }
 .att-site .att-roster .atc-person-social a { width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#e6f1f5; }
 .att-site .att-wave h3 { font-size:clamp(17px,1.7vw,25px); line-height:1.12; }
 .att-site .att-wave .atc-person-copy { padding:clamp(11px,1.35vw,19px); }

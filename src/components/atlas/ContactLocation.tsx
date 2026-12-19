@@ -8,7 +8,7 @@ export const building = "New Teaching Block (NTB)";
 const campus = "IIIT Bhopal, New Teaching Block, MANIT Campus, Bhopal";
 const directions = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(campus);
 
-function ContactSocial() {
+export function ContactSocial({includeEmail=true}:{includeEmail?:boolean}) {
   const items=[
     {type:"email",label:"Email AXIOS",href:"mailto:"+primaryEmail},
     {type:"linkedin",label:"AXIOS on LinkedIn",href:linkedin,external:true},
@@ -16,7 +16,7 @@ function ContactSocial() {
   ] as const;
   return <div className="atc-social">
     <h3 data-atc-reveal>Let&apos;s connect.</h3>
-    <ul>{items.map(item=><li key={item.type} data-atc-reveal>
+    <ul>{items.filter(item=>includeEmail||item.type!=="email").map(item=><li key={item.type} data-atc-reveal>
       <a className="atc-social-link" href={item.href} aria-label={item.label} title={item.label}
         target={"external" in item?"_blank":undefined} rel={"external" in item?"noopener noreferrer":undefined}>
         <ContactIcon type={item.type}/>

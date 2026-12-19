@@ -14,7 +14,7 @@ export function ContactMotion({children}:{children:ReactNode}) {
     const media=gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)",()=>{
       // Footer is a sibling inside the same Contact-only scrolling content.
-      const page=scope.current?.closest<HTMLElement>("#atc-scroll-content, #ats-scroll-content, #att-scroll-content");
+      const page=scope.current?.closest<HTMLElement>("#atc-scroll-content, #ats-scroll-content, #att-scroll-content, #atg-scroll-content");
       if(page)return installContactReveals(page);
     });
     media.add("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",()=>{
@@ -45,7 +45,7 @@ export function ContactMotion({children}:{children:ReactNode}) {
   return <div className="atc-motion" ref={scope}>{children}</div>;
 }
 
-export function ContactForm() {
+export function ContactForm({idPrefix="atc-form"}:{idPrefix?:string}) {
   const [status,setStatus]=useState<{kind:"idle"|"pending"|"success"|"error";message:string}>({kind:"idle",message:""});
   const sending=useRef(false);
   async function onSubmit(event:FormEvent<HTMLFormElement>) {
@@ -77,9 +77,9 @@ export function ContactForm() {
     }
   }
   const pending=status.kind==="pending";
-  return <form className="atc-form" data-atc-reveal method="post" action="/api/contact" aria-labelledby="atc-form-title" aria-describedby="atc-form-note" onSubmit={onSubmit}>
-    <h2 id="atc-form-title">Send a message</h2>
-    <p id="atc-form-note">Use an email address where the AXIOS team can reply.</p>
+  return <form className="atc-form" data-atc-reveal method="post" action="/api/contact" aria-labelledby={idPrefix+"-title"} aria-describedby={idPrefix+"-note"} onSubmit={onSubmit}>
+    <h2 id={idPrefix+"-title"} data-atc-reveal>Send a message</h2>
+    <p id={idPrefix+"-note"}>Use an email address where the AXIOS team can reply.</p>
     <fieldset className="atc-fields" disabled={pending}>
       <label>Your Name<input name="name" autoComplete="name" required maxLength={fields.name}/></label>
       <label>Your Email<input name="email" type="email" autoComplete="email" required maxLength={fields.email}/></label>
@@ -132,7 +132,7 @@ export function CoordinatorDirectory({id,title,coordinators}:{id:string;title:st
           const open=expanded===person.id;
           const panel=id+"-"+person.id;
           const info=Boolean(person.email||person.phone||person.href);
-          return <li key={person.id} data-atc-reveal onPointerEnter={event=>{if(event.pointerType==="mouse")setHovered(person.id);}}
+          return <li key={person.id} data-atc-reveal="card" onPointerEnter={event=>{if(event.pointerType==="mouse")setHovered(person.id);}}
             onPointerLeave={()=>setHovered(null)}>
             <article className="atc-person" data-atc-card={person.id}>
               {person.photo&&<Image className="atc-portrait" src={person.photo.src} alt={person.photo.alt}

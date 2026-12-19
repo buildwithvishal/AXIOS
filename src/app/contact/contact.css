@@ -11,8 +11,8 @@
 .atc-mask { display:inline-block; overflow:hidden; vertical-align:top; padding:.08em .075em .12em 0; }
 .atc-mask > span { display:inline-block; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-at-interior-entry="pending"] .atc-intro [data-atc-enter] { transform:translateY(108%); }
-  html[data-at-interior-entry="pending"] .atc-intro [data-atc-intro] { transform:translateY(20px); opacity:.42; }
+  html[data-at-interior-entry="pending"] .atc-intro [data-atc-enter] { transform:translateY(105%) rotate(2deg); transform-origin:left bottom; }
+  html[data-at-interior-entry="pending"] .atc-intro [data-atc-intro] { transform:translateY(20px); opacity:.62; }
 }
 .atc-mask:last-child { color:#20566a; }
 .atc-intro p { max-width:47ch; margin-top:clamp(13px,2vw,25px); font-size:clamp(16px,1.45vw,20px); color:var(--at-muted); line-height:1.58; }
@@ -46,7 +46,7 @@
 .atc-directory { background:#eaf4f6; }
 .atc-directory + .atc-directory { background:#e1eff3; }
 .atc-empty { border-left:1px solid #9fbfce; padding:12px 0 12px clamp(15px,2.5vw,37px); color:var(--at-muted); line-height:1.55; }
-.atc-roster { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.atc-roster { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch; }
 .atc-roster > li { min-width:0; }
 .atc-person {
   overflow:hidden; border:1px solid #a8c7d4; border-radius:16px; background:#f3fafb;
@@ -54,9 +54,11 @@
 }
 .atc-roster > li:is(:hover,:focus-within) .atc-person { border-color:#5896ab; box-shadow:0 9px 20px #34677b1c; }
 .atc-portrait { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; }
-.atc-person-copy { padding:15px; overflow-wrap:anywhere; }
+.atc-roster .atc-person { display:flex; flex-direction:column; height:100%; }
+.atc-person-copy { display:flex; flex:1; flex-direction:column; padding:15px; overflow-wrap:anywhere; }
 .atc-person h3 { font-size:clamp(21px,2.3vw,30px); line-height:1.1; font-weight:650; }
-.atc-person p { color:var(--at-muted); margin-top:5px; line-height:1.45; }
+.atc-person p { color:var(--at-muted); margin-top:7px; line-height:1.45; }
+.atc-person .atc-designation { font-size:14px; font-weight:630; }
 .atc-disclosure { min-height:44px; display:flex; gap:8px; align-items:center; color:var(--at-accent); }
 .atc-disclosure[aria-expanded=true] svg { transform:rotate(180deg); }
 .atc-person-links:not([hidden]) { display:grid; }
@@ -85,13 +87,13 @@
 .atc-address-links a { overflow-wrap:anywhere; }
 .atc-students .atc-roster { align-items:stretch; gap:clamp(16px,2vw,28px); }
 .atc-students .atc-person { height:100%; }
-.atc-students .atc-person-copy { display:grid; gap:7px; padding:clamp(13px,1.8vw,23px); }
+.atc-students .atc-person-copy { --atc-social-spacing:7px; padding:clamp(13px,1.8vw,23px); }
 .atc-students .atc-portrait { aspect-ratio:640/432; }
-.atc-portrait-frame { overflow:hidden; }
+.atc-portrait-frame { overflow:hidden; flex:none; }
 .atc-person-phone { display:inline-flex; width:fit-content; align-items:center; min-height:36px; color:var(--at-muted); font-variant-numeric:tabular-nums; }
 
-.atc-person-social { display:flex; gap:9px; color:#5b7b89; }
-.atc-person-social span { width:34px; height:34px; display:grid; place-items:center; border-radius:8px; background:#e6f1f5; }
+.atc-person-social { display:flex; gap:9px; margin-top:auto; padding-top:var(--atc-social-spacing,0px); color:#5b7b89; }
+.atc-person-social :is(a,span) { color:inherit; width:34px; height:34px; display:grid; place-items:center; border-radius:8px; background:#e6f1f5; }
 .atc-person-social svg { width:15px; height:15px; }
 .atc-social { margin-top:clamp(14px,2vw,24px); padding-top:clamp(14px,1.6vw,22px); border-top:1px solid #a7c4ce; }
 .atc-social h3 { font-size:clamp(22px,2.4vw,31px); line-height:1.1; font-weight:640; }
@@ -133,17 +135,13 @@
 .atc-methods .atc-address-links { margin-top:5px; color:var(--at-muted); }
 .atc-address-links a { color:inherit; line-height:1.5; }
 .atc-address-links span { display:block; }
-.atc-site :is(.atc-address-links,.atc-footer-contact) :is(a,a:hover),
+.atc-site .atc-address-links :is(a,a:hover),
 .atc-site :is(a.atc-person-phone,a.atc-location-link):is(:link,:visited,:hover,:focus-visible) { text-decoration:none; }
 .atc-address-links a:is(:hover,:focus-visible),.atc-site a.atc-person-phone:is(:hover,:focus-visible) { color:var(--at-accent); }
 .atc-location-address { display:flex; align-items:flex-start; gap:10px; }
 .atc-location-address > svg { margin-top:3px; }
 .atc-person-phone { gap:7px; }
 .atc-person-phone .atc-contact-icon { width:15px; height:15px; }
-.atc-footer-contact { display:flex; flex-wrap:wrap; align-items:center; gap:0 13px; }
-.atc-footer-contact a { gap:6px; }
-.atc-footer-contact .atc-contact-icon { color:#a9dbe4; width:15px; height:15px; }
-.atc-footer-contact a:hover { color:#baf1f2; }
 .atc-map { position:relative; }
 .atc-map iframe { position:absolute; inset:0; pointer-events:none; }
 @media (max-width:520px) {

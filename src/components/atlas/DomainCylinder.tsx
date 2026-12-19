@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, type CSSProperties, type RefObject, useRef, useState } from "react";
+import { memo, type RefObject, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Plus, Minus } from "lucide-react";
 import { Draggable } from "gsap/Draggable";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
@@ -20,8 +20,7 @@ export const domainCards = [
 ] as const;
 
 // Original diagrams, one for the work students do in each domain.
-function DomainArt({ index }: { index: number }) {
-  const graphics = [
+const graphics = [
     <g key="web"><rect x="42" y="27" width="172" height="111" rx="10"/><path d="M42 52h172M57 40h2m8 0h2m8 0h2M63 69h46v48H63zM124 72h65m-65 13h48m-48 13h52m-52 13h29"/><path className="at-cylinder-accent" d="m79 83-8 8 8 8m14-16 8 8-8 8m-5-19-5 22"/><path d="M22 73h20m172 45h20M111 138v17h35"/></g>,
     <g key="app"><rect x="93" y="12" width="71" height="142" rx="14"/><path d="M116 23h25m-20 119h16M102 112h53m-53 12h36"/><rect className="at-cylinder-accent" x="105" y="42" width="47" height="53" rx="7"/><path className="at-cylinder-accent" d="m113 83 11-14 8 7 12-18m-7 0h7v8"/><path d="M93 51H71L59 38H39m54 43H71L59 94H32m132-25h24l12-12h17m-53 45h21l12 12h35"/><circle cx="37" cy="38" r="3"/><circle cx="30" cy="94" r="3"/><circle cx="220" cy="57" r="3"/><circle cx="235" cy="114" r="3"/></g>,
     <g key="cloud"><path className="at-cylinder-accent" d="M88 91a19 19 0 0 1-2-38 24 24 0 0 1 45-12 19 19 0 0 1 33 11 20 20 0 0 1 1 39z"/><path d="M128 92v16m-62 17v-11h124v11m-62-17v17"/><rect x="44" y="125" width="44" height="21" rx="4"/><rect x="106" y="125" width="44" height="21" rx="4"/><rect x="168" y="125" width="44" height="21" rx="4"/><path d="M54 135h10m52 0h10m52 0h10M21 114h27m161 0h27"/><path className="at-cylinder-accent" d="m119 65 7 7 13-15"/></g>,
@@ -29,9 +28,10 @@ function DomainArt({ index }: { index: number }) {
     <g key="ai"><path d="m49 44 51-15 56 14 51 18M49 44l51 39 56-40 51 61M49 123l51-40 56 42 51-21M49 123l51 14 56-12 51-64M49 44l51 93m-51-14 51-94m0 0 56 96m-56 12 56-94" opacity=".48"/><path className="at-cylinder-accent" d="m49 123 51-40 56-40 51 18"/>{[[49,44],[49,123],[100,29],[100,83],[100,137],[156,43],[156,125],[207,61],[207,104]].map(([x,y])=><circle key={x+"-"+y} className="at-cylinder-node" cx={x} cy={y} r="6"/>)}</g>,
     <g key="chip"><rect x="87" y="44" width="82" height="76" rx="7"/><rect className="at-cylinder-accent" x="106" y="61" width="44" height="42" rx="4"/><path d="M95 44V25h-22m39 19V32m17 12V20m17 24V32m17 12V25h22M95 120v18H73m39-18v11m17-11v25m17-25v11m17-11v18h22M87 53H68l-14-14H31m56 33H63m24 19H60l-11 11H26m61 8H67m102-57h19l14-14h21m-54 33h24m-24 19h27l11 11h22m-60 8h20"/><path className="at-cylinder-accent" d="M114 90h7V75h7v15h7V75h7"/></g>,
   ];
+const DomainArt = memo(function DomainArt({ index }: { index: number }) {
   return <svg className="at-cylinder-art" viewBox="0 0 256 168" fill="none" stroke="currentColor" strokeWidth="1.5"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{graphics[index]}</svg>;
-}
+});
 
 // Codrops 3DCarousel: equal angular slots with rotateY / translateZ.
 // GreenSock RwLepdQ: detach the drag proxy from the rendered ring.
@@ -44,38 +44,8 @@ const closestAngle = (index: number, current: number) =>
 const drawingStart = .27;
 const cursorFrame = () => window.dispatchEvent(new Event("axios-cursor-frame"));
 
-// A 54-degree cylindrical arc per card leaves a real six-degree gap.
-// Tangent strips meet at equal angular increments; the tiny overlap hides
-// raster seams. The label and accessible control sit on a clear tangent plane.
-const segments = 19;
-const sweep = 54;
+// Six flat surfaces, projected to a continuous cylindrical ring.
 const radian = Math.PI / 180;
-const roundedEdge = (t: number) => {
-  const corner = .076, inset = Math.max(0, corner - Math.min(t, 1 - t));
-  return corner - Math.sqrt(Math.max(0, corner * corner - inset * inset));
-};
-
-const CurvedSkin = memo(function CurvedSkin({ index }: { index: number }) {
-  const domain = domainCards[index];
-  return <div className="at-cylinder-skin" data-tone={domain.dark ? "dark" : "light"} aria-hidden="true">
-    {Array.from({ length: segments }, (_, index) => {
-      const at = (index + .5) / segments;
-      const theta = (at - .5) * sweep;
-      const edge = (t: number) => "calc(var(--card-width) * " + roundedEdge(t).toFixed(5) + ")";
-      return <i className="at-cylinder-strip" key={index} style={{
-        "--bend": theta + "deg", "--at": at,
-        "--corner-a": edge(index / segments), "--corner-b": edge(at),
-        "--corner-c": edge((index + 1) / segments),
-        "--sheen": Math.round(2 + 9 * Math.sin(at * Math.PI) + 5 * at) + "%",
-      } as CSSProperties}>
-        <span className="at-cylinder-strip-face"><span className="at-cylinder-texture">
-          <span className="at-cylinder-title">{domain.name}</span>
-        </span></span>
-        <span className="at-cylinder-strip-face at-cylinder-strip-back" />
-      </i>;
-    })}
-  </div>;
-});
 export type CylinderControls = { select: (index: number) => void };
 export type SelectionTravel = gsap.core.Timeline;
 type Preview = { index: number; announced: boolean; frame: Blueprint };
@@ -111,8 +81,21 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
       const motionState = { angle: -selection.current * step };
       const proxy = document.createElement("div");
       const faces = [...ring.querySelectorAll<HTMLButtonElement>(".at-cylinder-face")];
-      const setAngle = gsap.quickSetter(ring, "rotationY", "deg");
-      const faceState=faces.map(()=>({visible:true,interactive:true,dim:""}));
+      const slots=Array.from(ring.querySelectorAll<HTMLElement>(".at-cylinder-slot"));
+      const surface=slots.map((slot,index)=>({slot,index,depth:0,back:false,z:"",pose:"",hidden:false}));
+      const stack=surface.slice();
+      const presentation=area.querySelector<HTMLElement>(".at-cylinder-presentation");
+      const geometry=new Map<number,Blueprint>();
+      let width=0,radius=0,camera=0;
+      function measure(){
+        const stageWidth=area.clientWidth;
+        width=slots[0]?.offsetWidth||1;
+        const compact=matchMedia("(max-width: 640px)").matches;
+        radius=width*(compact?.96:matchMedia("(max-width: 820px)").matches?1.015:1.045);
+        camera=compact?gsap.utils.clamp(520,930,stageWidth*1.55):gsap.utils.clamp(800,1650,stageWidth*1.74);
+        lastAngle=NaN;
+        geometry.clear();
+      }
       let lastAngle=NaN;
       let tween: SelectionTravel | undefined;
       let token = 0, open: number | null = null;
@@ -129,16 +112,27 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
         const angle=motionState.angle;
         if(angle===lastAngle)return;
         lastAngle=angle;
-        setAngle(angle);
-        faces.forEach((face,index)=>{
-          const facing=Math.cos((angle+index*step)*radian);
-          const visible=facing>.04, interactive=facing>.16, state=faceState[index];
-          if(interactive!==state.interactive){state.interactive=interactive;face.style.pointerEvents=interactive?"":"none";}
-          if(visible!==state.visible){state.visible=visible;face.style.visibility=visible?"":"hidden";}
-          if(visible){
-            const dim=String(Math.max(.74,.81+.19*facing));
-            if(dim!==state.dim){state.dim=dim;face.style.setProperty("--face-dim",dim);}
-          }
+        geometry.clear();
+        // Project six card centers and their two cylindrical edges. This gives
+        // curved perspective from a single angle without nested 3D surfaces.
+        const project=(a:number)=>radius*Math.sin(a)*camera/(camera+radius*(1-Math.cos(a)));
+        surface.forEach((state,index)=>{
+          const a=(angle+index*step)*radian, depth=Math.cos(a);
+          const left=project(a-.455),right=project(a+.455);
+          const yScale=camera/(camera+radius*(1-depth));
+          const xScale=Math.max(.11,Math.abs(right-left)/width);
+          const x=(left+right)*.5;
+          const pose="translate3d("+x.toFixed(2)+"px,0,0) scale("+xScale.toFixed(4)+","+yScale.toFixed(4)+")";
+          state.depth=depth;
+          const back=depth<0, hidden=depth<-.91;
+          if(state.pose!==pose){state.pose=pose;state.slot.style.transform=pose;}
+          if(state.back!==back){state.back=back;state.slot.toggleAttribute("data-back",back);}
+          if(state.hidden!==hidden){state.hidden=hidden;state.slot.toggleAttribute("data-occluded",hidden);}
+        });
+        // Only update stacking when two cards cross relative depths, not on every tick.
+        stack.sort((a,b)=>a.depth-b.depth||a.index-b.index).forEach((state,rank)=>{
+          const z=String(rank+1);
+          if(state.z!==z){state.z=z;state.slot.style.zIndex=z;}
         });
         cursorFrame();
       }
@@ -171,6 +165,9 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
           if (announced) setPreview(value => value ? { ...value, announced: true } : value);
           return;
         }
+        const stable = !presentation?.style.transform;
+        const cached=stable ? geometry.get(index) : undefined;
+        if(cached){blueprint.current=cached;setPreview({index,announced,frame:cached});return;}
         const r = faces[index].getBoundingClientRect();
         const bounds = region.getBoundingClientRect(), runway = area.getBoundingClientRect();
         const scaleX = bounds.width / region.clientWidth, scaleY = bounds.height / region.clientHeight;
@@ -189,6 +186,7 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
         const runwayTop = (runway.top - bounds.top) / scaleY;
         const top = gsap.utils.clamp(runwayTop + 4, Math.max(runwayTop + 4, (runway.bottom - bounds.top) / scaleY - height - 5), (r.top - bounds.top) / scaleY);
         const frame = { index, x, top, height, width, end };
+        if(stable)geometry.set(index,frame);
         blueprint.current = frame;
         setPreview({ index, announced, frame });
       }
@@ -311,14 +309,6 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
         },
       })[0];
 
-      // Chrome can target a containing 3D plane for pointer events even when
-      // a visible tilted face wins the document hit test at that point.
-      function hitFace(x: number, y: number, hits = document.elementsFromPoint(x, y)) {
-        for (const element of hits) {
-          const face = element.closest<HTMLButtonElement>(".at-cylinder-face");
-          if (face && ring.contains(face)) return face;
-        }
-      }
       function move(event: PointerEvent) {
         if (event.pointerType !== "mouse" || rotating || manual) return;
         const target = event.target as Element;
@@ -328,8 +318,8 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
           return;
         }
         const direct = target.closest<HTMLButtonElement>(".at-cylinder-face");
-        const face = direct && ring.contains(direct) ? direct :
-          area.contains(target) ? hitFace(event.clientX, event.clientY) : undefined;
+        // Flat card surfaces have native, accurate hit targets.
+        const face = direct && ring.contains(direct) ? direct : null;
         const index = face ? Number(face.dataset.index) : null;
         if (index === open) return;
         if (index === null) close();
@@ -344,9 +334,7 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
         if (directionLock || performance.now() < ignoreClickUntil) {
           event.stopImmediatePropagation(); event.preventDefault(); return;
         }
-        if (!event.detail || (event.target as Element).closest(".at-cylinder-face, .at-cylinder-details")) return;
-        const face = hitFace(event.clientX, event.clientY);
-        if (face && ring.contains(face)) shortcuts.current.toggle(Number(face.dataset.index));
+
       }
       controls.current = { select };
       shortcuts.current = {
@@ -361,22 +349,30 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
       };
       const resize = new ResizeObserver(() => {
         anglePerPixel=step/Math.max(102,area.clientWidth*.26);
+        measure();renderAngle();
         close(true);
       });
       resize.observe(area);
+      const visibility=new IntersectionObserver(([entry])=>{
+        if(entry?.isIntersecting){
+          if(width<=1){measure();renderAngle();}
+        }else if(rotating&&!directionLock&&!wheel)tween?.progress(1);
+      });
+      visibility.observe(area);
       region.addEventListener("wheel", wheelListener, { passive: false });
       area.addEventListener("click", capture, true);
       if (fine) region.addEventListener("pointermove", move);
       region.addEventListener("pointerleave", leave);
       region.addEventListener("keydown", escape);
       region.addEventListener("focusin", releaseCoveredTab);
-      renderAngle();
+      measure();renderAngle();
       return () => {
         window.clearTimeout(wheelTimer);
         tween?.kill();
         draggable.tween?.kill();
         draggable.kill();
-        resize.disconnect();
+        resize.disconnect();visibility.disconnect();
+        surface.forEach(({slot})=>{slot.style.removeProperty("transform");slot.style.removeProperty("z-index");delete slot.dataset.back;delete slot.dataset.occluded;});
         region.removeEventListener("wheel", wheelListener);
         area.removeEventListener("click", capture, true);
         region.removeEventListener("pointermove", move);
@@ -469,9 +465,7 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
       aria-label="Domain carousel" aria-roledescription="carousel" role="group">
       <div className="at-cylinder-shadow" aria-hidden="true" />
       <div className="at-cylinder-presentation"><div className="at-cylinder-camera"><div className="at-cylinder-spin" ref={spin}>
-        {domainCards.map((item, index) => <div key={item.name} className="at-cylinder-slot" data-preview={preview?.index === index || undefined}
-          style={{ "--slot-angle": index * step + "deg" } as CSSProperties}>
-          <CurvedSkin index={index} />
+        {domainCards.map((item, index) => <div key={item.name} className="at-cylinder-slot" data-flat-slot={index} data-preview={preview?.index === index || undefined}>
           <button type="button" className="at-cylinder-face" data-index={index} data-front={index === active || undefined}
             data-at-cursor-surface={item.dark ? "dark" : "light"} tabIndex={index === active ? 0 : -1}
             aria-hidden={index !== active} aria-label={index === active
@@ -481,6 +475,7 @@ export default function DomainCylinder({ controls, active, onSelect, onPreview }
             onClick={() => shortcuts.current.toggle(index)}>
 
             <DomainArt index={index} />
+            <span className="at-cylinder-title">{item.name}</span>
             {index === active && <span className="at-cylinder-plus" aria-hidden="true">{preview?.index === index ? <Minus size={16} /> : <Plus size={16} />}</span>}
           </button>
         </div>)}

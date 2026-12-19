@@ -1,0 +1,5 @@
+.at-footer .atc-footer-contact :is(a,a:hover) { text-decoration:none; }
+.atc-footer-contact { display:flex; flex-wrap:wrap; align-items:center; gap:0 13px; }
+.atc-footer-contact a { gap:6px; }
+.atc-footer-contact .atc-contact-icon { flex:none; stroke-width:1.75; color:#a9dbe4; width:15px; height:15px; }
+.atc-footer-contact a:hover { color:#baf1f2; }

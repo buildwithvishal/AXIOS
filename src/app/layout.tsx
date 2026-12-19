@@ -34,7 +34,7 @@ const heroEntryBootstrap = String.raw`
 // Keep the first paint in sync with the dedicated-page GSAP entrance.
 const interiorEntryBootstrap = String.raw`
   (() => {
-    if (!/^\/(contact|sponsor-us|team)\/?$/.test(location.pathname) || location.hash ||
+    if (!/^\/(contact|sponsor-us|team|gallery)\/?$/.test(location.pathname) || location.hash ||
         !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
     const root = document.documentElement;
     root.setAttribute("data-at-interior-entry", "pending");
@@ -52,7 +52,7 @@ const interiorEntryBootstrap = String.raw`
 `;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="en" suppressHydrationWarning data-type="software" className={manrope.variable+" "+space.variable+" h-full antialiased"}>
+  return <html lang="en" suppressHydrationWarning data-type="software" data-scroll-behavior="smooth" className={manrope.variable+" "+space.variable+" h-full antialiased"}>
     <head><script dangerouslySetInnerHTML={{ __html: heroEntryBootstrap }} /><script dangerouslySetInnerHTML={{ __html: interiorEntryBootstrap }} /></head>
     <body className="min-h-full flex flex-col">{children}</body>
   </html>;

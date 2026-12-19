@@ -1,168 +1,122 @@
-import { gsap, motion, ScrollTrigger } from "@/components/atlas/motion";
+import { gsap, ScrollTrigger, SplitText } from "@/components/atlas/motion";
 
 const groupSelector = "[data-atc-reveal-group]";
-const itemSelector = "[data-atc-reveal]";
-const buffer = 32;
-const reveal = { duration: .96, ease: "power2.out", stagger: .11 } as const;
-const playedIntros = new WeakSet<Element>();
-type Reveal = { tween: gsap.core.Animation; armed: boolean };
+const trigger = { start: "top bottom", once: true, toggleActions: "play none none none" } as const;
+const headingDuration = 1.22;
+const beat = .10;
+const clearTransform = "transform,opacity,transformOrigin";
 
 export function installContactReveals(root:HTMLElement) {
   const compact=matchMedia("(max-width: 760px)").matches;
-  const states=new Map<Element,Reveal>();
-  const initialStyles=new Map<HTMLElement,Array<[string,string,string]>>();
-  const remember=(item:HTMLElement,properties:string[])=>{
-    initialStyles.set(item,properties.map(property=>[
-      property,item.style.getPropertyValue(property),item.style.getPropertyPriority(property),
-    ]));
-  };
+  const ctx=gsap.context(()=>{},root);
+  const seen=new WeakSet<HTMLElement>();
+  const splits=new Set<ReturnType<typeof SplitText.create>>();
   let live=true;
-  const outside=(item:Element)=>{
-    const {top,bottom}=item.getBoundingClientRect();
-    return bottom<=-4||top>=innerHeight+4;
-  };
-  const arm=(item:Element)=>{
-    const state=states.get(item);
-    if(!live||!state||state.armed)return;
-    if(!outside(item)){
-      // The desktop scroll target can reach the line before the pixels do.
-      exitObserver.observe(item);
-      return;
+  function mayReveal(item:HTMLElement) {
+    if(seen.has(item))return false;
+    seen.add(item);
+    return item.getBoundingClientRect().bottom>0&&!item.contains(document.activeElement);
+  }
+
+  function heading(item:HTMLElement) {
+    // Split only as the heading enters. Restore its semantic DOM after the
+    // reveal, so later font or viewport changes can reflow the original text.
+    const split=SplitText.create(item,{type:"lines",mask:"lines",linesClass:"atc-editorial-line",aria:"auto"});
+    splits.add(split);
+    for(const mask of split.masks){
+      const style=(mask as HTMLElement).style;
+      // Give descending letters and the small rotation room without changing
+      // the height or width of the text block.
+      style.paddingBlock=".13em";
+      style.marginBlock="-.13em";
+      style.paddingInline=".055em";
+      style.marginInline="-.055em";
     }
-    exitObserver.unobserve(item);
-    // Re-arm without hiding anything offscreen or on a rapid reversal.
-    state.tween.pause().totalProgress(1);
-    state.armed=true;
-  };
-  const exitObserver=new IntersectionObserver(entries=>{
-    for(const entry of entries)if(!entry.isIntersecting)arm(entry.target);
-  },{rootMargin:"4px 0px"});
+    gsap.fromTo(split.lines,{yPercent:105,rotation:2,transformOrigin:"left bottom"},{
+      yPercent:0,rotation:0,duration:headingDuration,stagger:beat,ease:"power4.out",
+      onComplete:()=>{split.revert();splits.delete(split);},
+    });
+  }
 
-  const ctx=gsap.context(()=>{
-    const enter=(items:Element[],triggers:ScrollTrigger[])=>{
+  function card(slot:HTMLElement,delay:number) {
+    // The grid slot is the entrance surface. Hover and cloth-wave transforms
+    // still belong to the article/portrait inside it.
+    gsap.fromTo(slot,{y:compact?28:45,rotationX:compact?3:7,scale:.96,opacity:0,
+      transformPerspective:1200,transformOrigin:"center bottom"},{
+      y:0,rotationX:0,scale:1,opacity:1,delay,duration:compact?1.10:1.20,ease:"power3.out",
+      clearProps:clearTransform,
+    });
+  }
+
+  function support(item:HTMLElement,delay:number) {
+    const visual=item.classList.contains("atc-map");
+    gsap.fromTo(item,visual?{scale:.98,opacity:.68}:{y:20,opacity:.62},visual?{
+      scale:1,opacity:1,delay,duration:.94,ease:"power3.out",clearProps:clearTransform,
+    }:{y:0,opacity:1,delay,duration:.90,ease:"power3.out",clearProps:clearTransform});
+  }
+
+  function watch(items:HTMLElement[],cards:boolean) {
+    if(!items.length)return;
+    const enter=(entries:Element[])=>{
       if(!live)return;
-      let slot=0;
-      const rowSlots=new Map<HTMLElement,Map<number,number>>();
-      items.forEach((item,i)=>{
-        const state=states.get(item);
-        if(!state||!triggers[i]?.isActive)return;
-        exitObserver.unobserve(item);
-        if(!state.armed||item.contains(document.activeElement))return;
-        const {top,bottom}=item.getBoundingClientRect();
-        // A scroll jump can cross both lines between frames.
-        if(bottom<-(buffer+24)||top>innerHeight+buffer+64)return;
-        state.armed=false;
-        const card=item instanceof HTMLElement&&item.hasAttribute("data-att-wave-slot")?item:null;
-        const grid=card?.parentElement;
-        if(card&&grid){
-          // Read the resting grid row, independent of reveal and hover transforms.
-          let rows=rowSlots.get(grid);
-          if(!rows){rows=new Map();rowSlots.set(grid,rows);}
-          const row=card.offsetTop;
-          const index=rows.get(row)??0;
-          rows.set(row,index+1);
-          state.tween.delay(index*reveal.stagger).restart(true);
-        }else state.tween.delay(slot++*reveal.stagger).restart(true);
+      ctx.add(()=>{
+        const rowSlots=new Map<HTMLElement,Map<number,number>>();
+        // Measure all resting rows before writing any transform or splitting
+        // any headings. offsetTop is unaffected by hover and entrance poses.
+        const eligible=(entries as HTMLElement[]).filter(mayReveal);
+        const rows=eligible.map(item=>({item,row:item.offsetTop,grid:item.parentElement}));
+        rows.forEach(({item,row,grid})=>{
+          if(cards&&grid){
+            let slots=rowSlots.get(grid);
+            if(!slots){slots=new Map();rowSlots.set(grid,slots);}
+            const index=slots.get(row)??0;
+            slots.set(row,index+1);
+            card(item,index*beat);
+          }else if(/^H[2-6]$/.test(item.tagName)){
+            heading(item);
+          }else{
+            support(item,item.previousElementSibling?.matches("h2,h3") ? beat : 0);
+          }
+        });
       });
     };
-    const leave=(items:Element[],triggers:ScrollTrigger[])=>{
-      if(!live)return;
-      items.forEach((item,i)=>{if(!triggers[i]?.isActive)arm(item);});
-    };
-    const watch=(items:HTMLElement[],batchMax=4)=>{
-      if(!items.length)return;
-      ScrollTrigger.batch(items,{
-        start:"top bottom+="+buffer,
-        end:"bottom top-="+buffer,
-        interval:.035,
-        batchMax,
-        onEnter:enter,
-        onEnterBack:enter,
-        onLeave:leave,
-        onLeaveBack:leave,
-      });
-    };
+    ScrollTrigger.batch(items,{...trigger,interval:.026,onEnter:enter,onEnterBack:enter});
+  }
 
+  ctx.add(()=>{
     const intro=root.querySelector<HTMLElement>(".atc-intro > .at-container");
     const html=document.documentElement;
     const entry=html.getAttribute("data-at-interior-entry");
-    // Release CSS and seed GSAP synchronously before the next paint.
-    html.removeAttribute("data-at-interior-entry");
-    if(intro&&!playedIntros.has(intro)&&entry!=="skip"&&!location.hash&&scrollY<90){
+    if(intro&&entry!=="skip"&&!location.hash&&scrollY<90){
+      // The colored tagline already has responsive masks. Preserve its wraps
+      // and timing by treating spans on the same visual line as one reveal.
       const title=Array.from(intro.querySelectorAll<HTMLElement>("[data-atc-enter]"));
+      const lineTops=Array.from(new Set(title.map(item=>item.parentElement!.offsetTop))).sort((a,b)=>a-b);
+      const positions=title.map(item=>lineTops.indexOf(item.parentElement!.offsetTop));
       const copy=intro.querySelector<HTMLElement>("[data-atc-intro]");
-      // Masks on the same rendered line move together without changing wraps.
-      const lineTops=title.map(item=>item.parentElement!.getBoundingClientRect().top);
-      title.forEach(item=>remember(item,["transform"]));
-      if(copy)remember(copy,["transform","opacity"]);
-      gsap.set(title,{yPercent:108});
-      if(copy)gsap.set(copy,{opacity:.42,y:20});
-      const timeline=gsap.timeline({defaults:{ease:motion.settle},
-        onComplete:()=>{playedIntros.add(intro);}});
-      title.forEach((item,i)=>{
-        timeline.to(item,{yPercent:0,duration:1.08,clearProps:"transform"},
-          lineTops[i]-lineTops[0]>4 ? .15 : 0);
-      });
-      if(copy)timeline.to(copy,{opacity:1,y:0,duration:.86,clearProps:"transform,opacity"},.26);
-    }else if(intro){
-      playedIntros.add(intro);
+      const timeline=gsap.timeline({defaults:{ease:"power4.out"}});
+      title.forEach((item,i)=>timeline.fromTo(item,
+        {yPercent:105,rotation:2,transformOrigin:"left bottom"},
+        {yPercent:0,rotation:0,duration:headingDuration,clearProps:clearTransform},positions[i]*beat));
+      if(copy)timeline.fromTo(copy,{y:20,opacity:.62},
+        {y:0,opacity:1,duration:.90,ease:"power3.out",clearProps:clearTransform},.21);
     }
-
-    // Team's two coordinators share one trigger and one timeline. Animate
-    // their outer slots together; the inner card still owns reciprocal hover.
-    root.querySelectorAll<HTMLElement>("[data-atc-reveal-pair]").forEach(pair=>{
-      const sides=pair.querySelectorAll<HTMLElement>("[data-atc-reveal-side]");
-      if(!sides.length)return;
-      const timeline=gsap.timeline({paused:true,defaults:{ease:reveal.ease}});
-      sides.forEach(item=>{
-        remember(item,["transform","opacity"]);
-        timeline.fromTo(item,{
-          x:(item.dataset.atcRevealSide==="left"?-1:1)*(compact?27:52),opacity:.44,
-        },{x:0,opacity:1,duration:reveal.duration,immediateRender:false,clearProps:"transform,opacity"},0);
-      });
-      states.set(pair,{tween:timeline,armed:true});
-      ScrollTrigger.create({
-        trigger:pair,
-        start:"top bottom+="+buffer,
-        end:"bottom top-="+buffer,
-        onEnter:trigger=>enter([pair],[trigger]),
-        onEnterBack:trigger=>enter([pair],[trigger]),
-        onLeave:trigger=>leave([pair],[trigger]),
-        onLeaveBack:trigger=>leave([pair],[trigger]),
-      });
-    });
-
+    // Hand off the static first-paint mask only after the timeline owns it.
+    html.removeAttribute("data-at-interior-entry");
 
     root.querySelectorAll<HTMLElement>(groupSelector).forEach(group=>{
-      const items=Array.from(group.querySelectorAll<HTMLElement>(itemSelector));
-      for(const item of items){
-        remember(item,["transform","opacity"]);
-        const tween=gsap.fromTo(item,{y:compact?20:26,opacity:.44},{
-          y:0,opacity:1,duration:reveal.duration,ease:reveal.ease,
-          paused:true,immediateRender:false,clearProps:"transform,opacity",
-        });
-        states.set(item,{tween,armed:true});
-      }
-      const gridItems=items.filter(item=>item.hasAttribute("data-att-wave-slot"));
-      watch(items.filter(item=>!item.hasAttribute("data-att-wave-slot")));
-      watch(gridItems,5);
+      const items=Array.from(group.querySelectorAll<HTMLElement>("[data-atc-reveal]"))
+        .filter(item=>item.closest(groupSelector)===group);
+      const isCard=(item:HTMLElement)=>item.getAttribute("data-atc-reveal")==="card";
+      watch(items.filter(isCard),true);
+      watch(items.filter(item=>!isCard(item)),false);
     });
-  },root);
+  });
 
   return ()=>{
     live=false;
-    exitObserver.disconnect();
     ctx.revert();
-    // Next can retain a hidden route. Clear any interrupted from-state there
-    // without touching inline styles owned by hover or other interactions.
-    for(const [item,properties] of initialStyles){
-      for(const [name,value,priority] of properties){
-        if(value)item.style.setProperty(name,value,priority);
-        else item.style.removeProperty(name);
-      }
-    }
-    states.clear();
-    initialStyles.clear();
+    for(const split of splits)split.revert();
+    splits.clear();
   };
 }
-

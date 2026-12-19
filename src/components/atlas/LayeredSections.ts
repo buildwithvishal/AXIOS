@@ -12,6 +12,7 @@ const natural=(panel:HTMLElement)=>panel.parentElement?.classList.contains("pin-
 export function installLayeredSections(page:HTMLElement, desktop:boolean){
   const panels=Array.from(page.querySelectorAll<HTMLElement>(":scope > main > section, :scope > footer"));
   const ranges:LayerRange[]=[];
+  const footerEdge=page.querySelector<HTMLElement>(":scope > footer > [data-at-footer-edge]");
   const measure=()=>{
     const origin=page.getBoundingClientRect().top;
     const viewport=innerHeight;
@@ -62,6 +63,10 @@ export function installLayeredSections(page:HTMLElement, desktop:boolean){
           end:desktop?()=>ranges[i].end:"clamp(bottom 61%)",
           scrub:true,pin:desktop,pinSpacing:false,invalidateOnRefresh:true,
           refreshPriority:desktop?panels.length-i:0,
+          onToggle:incoming.matches("footer")&&footerEdge?({isActive})=>{
+            if(isActive)footerEdge.style.willChange="opacity";
+            else footerEdge.style.removeProperty("will-change");
+          }:undefined,
         },
       });
       if(i===0){
@@ -80,15 +85,20 @@ export function installLayeredSections(page:HTMLElement, desktop:boolean){
         const foreground=backdrop(outgoing);
         if(foreground)chapter.to(foreground,{y:desktop?-Math.min(24,outgoing.offsetHeight*.065):-6},0);
       }
-      // The incoming surface is not translated or pinned: its native
-      // movement supplies the overlap; the edge paint follows the same scrub.
-      chapter.fromTo(incoming,{"--at-layer-edge":0},{"--at-layer-edge":1,duration:.43},0)
-        .to(incoming,{"--at-layer-edge":0,duration:.57},.43);
+      if(incoming.matches("footer")&&footerEdge){
+        // Fade a prepainted edge; keep the handoff independent of footer content.
+        chapter.fromTo(footerEdge,{opacity:0},{opacity:.115,duration:.43},0)
+          .to(footerEdge,{opacity:0,duration:.57},.43);
+      }else{
+        // Keep the original 1s timeline span and scrub mapping without repainting a shadow.
+        chapter.set({}, {}, 1);
+      }
     });
   },page);
   return ()=>{
     if(desktop)ScrollTrigger.removeEventListener("refreshInit",measure);
     context.revert();
+    footerEdge?.style.removeProperty("will-change");
   };
 }
 

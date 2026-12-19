@@ -1,15 +1,10 @@
 "use client";
 
 import { gsap, SplitText } from "./motion";
-import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
-import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 
-gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
-
-type Profile = "events" | "team" | "partners" | "gallery" | "contact" | "footer";
+type Profile = "events" | "partners" | "gallery" | "contact" | "footer";
 
 const by = <T extends Element>(root:ParentNode,selector:string) => root.querySelector<T>(selector);
-const all = <T extends Element>(root:ParentNode,selector:string) => Array.from(root.querySelectorAll<T>(selector));
 const span = (id:string, trigger:Element, start="clamp(top 88%)",end="clamp(top 43%)") => ({
   id:`axios-chapter-${id}`,trigger,start,end,scrub:true,
 });
@@ -31,32 +26,10 @@ function animateAbout(page:HTMLElement, compact:boolean){
   });
 }
 
-/** Draw and follow the same path, as in GreenSock WNjWLXe. Only real years are used. */
-function animateJourney(page:HTMLElement, compact:boolean){
-  const section=by<HTMLElement>(page,"#journey");
-  const route=by<SVGPathElement>(page,"[data-at-journey-line]");
-  const guide=by<SVGPathElement>(page,"[data-at-journey-guide]");
-  const pointer=by<SVGCircleElement>(page,"[data-at-journey-marker]");
-  if(!section||!route||!guide||!pointer)return;
-  const chron=all<HTMLElement>(section,"[data-at-year-digit]");
-  const milestones=all<HTMLElement>(section,"[data-at-milestone-copy]");
-  const tl=gsap.timeline({scrollTrigger:span("journey",section,"clamp(top 84%)","clamp(top 32%)")});
-  tl.fromTo(route,{drawSVG:0},{drawSVG:"100%",duration:1,ease:"none"},0)
-    .fromTo(pointer,{opacity:0},{opacity:1,duration:.12,ease:"none"},.02)
-    .to(pointer,{motionPath:{path:guide,align:guide,alignOrigin:[.5,.5],autoRotate:false},duration:1,ease:"none"},0)
-    .to(pointer,{opacity:0,duration:.11,ease:"none"},.89)
-    .fromTo(chron,{yPercent:compact?40:78,rotation:i=>i%2?12:-12},
-      {yPercent:0,rotation:0,stagger:.073,duration:.53,ease:"power2.out"},.13)
-    .fromTo(milestones,{x:compact?6:18,y:compact?5:13},
-      {x:0,y:0,stagger:.10,duration:.49,ease:"none"},.38);
-  return tl;
-}
-
 function titleMotion(profile:Profile, index:number, compact:boolean):gsap.TweenVars{
   const d=compact?.55:1, sign=index%2?1:-1;
   switch(profile){
     case "events": return {x:sign*13*d,yPercent:sign*41*d,scaleY:.76,rotation:sign*8*d};
-    case "team": return {x:sign*23*d,yPercent:sign*33*d,rotation:sign*7*d};
     case "partners": return {yPercent:sign*14*d,scaleX:.80,opacity:.88};
     case "gallery": return {yPercent:38*d,rotationX:sign*61*d,transformPerspective:440,scaleY:.75};
     case "contact": return {x:sign*19*d,yPercent:55*d,rotation:sign*6*d};
@@ -125,9 +98,8 @@ export function installScrollChapters(page:HTMLElement, compact:boolean){
     const about=animateAbout(page,compact);
     if(about)cleanups.push(()=>about.revert());
 
-    animateJourney(page,compact);
     const selectors:Record<Profile,string>={
-      events:"#at-events-title",team:"#at-team-title",partners:".at-partner-head h2",
+      events:"#at-events-title",partners:".at-partner-head h2",
       gallery:"#at-gallery-title",contact:"#at-contact-title",footer:".at-footer strong",
     };
     (Object.entries(selectors) as [Profile,string][]).forEach(([profile,selector])=>{
@@ -140,12 +112,4 @@ export function installScrollChapters(page:HTMLElement, compact:boolean){
     }
   },page);
   return ()=>{ctx.revert();cleanups.reverse().forEach(clean=>clean());};
-}
-
-export function animatePortraits(root:HTMLElement){
-  const portraits=all<HTMLElement>(root,"[data-at-portrait]");
-  if(!portraits.length)return;
-  return gsap.timeline({scrollTrigger:span("portraits",root,"clamp(top 84%)","clamp(top 39%)")})
-    .fromTo(portraits,{x:i=>i%2?24:-24,scale:.92,clipPath:i=>i%2?"inset(0 23% 0 0)":"inset(0 0 0 23%)"},
-      {x:0,scale:1,clipPath:"inset(0 0 0 0)",stagger:.11,duration:.72,ease:"power2.out"});
 }

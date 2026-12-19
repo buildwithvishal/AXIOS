@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ArrowUpRight } from "lucide-react";
 import { useRef } from "react";
 import { gsap, motion, useGSAP } from "./motion";
@@ -181,7 +183,7 @@ export function About() {
         <h2 id="at-about-title" data-at-editorial>A club for students who build together.</h2>
         <div className="at-about-summary">
           <p>AXIOS is the development club of IIIT Bhopal. Established in 2024, it brings together students across six technical domains to explore technology, build projects and grow through collaboration.</p>
-          <a href="#team" className="at-text-link">Meet the team <ArrowUpRight size={17}/></a>
+          <Link href="/team" className="at-text-link">Meet the team <ArrowUpRight size={17}/></Link>
         </div>
       </header>
       <ul ref={deck} className="at-about-deck" role="list">

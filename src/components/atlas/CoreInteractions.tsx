@@ -96,7 +96,6 @@ function bindLink(link:HTMLElement){
   const arrow=link.querySelector("svg");
   const anim=gsap.timeline({paused:true,defaults:{duration:.26,ease:"power3.out"}});
   if(arrow)anim.to(arrow,{x:4,y:-2,rotation:-9},0);
-  if(link.closest(".at-footer"))anim.to(link,{"--at-footer-ink":1},0);
   if(!anim.duration())return ()=>{};
   const over=(e:PointerEvent)=>{if(e.pointerType==="mouse")anim.play();};
   const away=()=>anim.reverse();
@@ -116,7 +115,7 @@ export function CoreInteractions(){
       const clear=(node:HTMLElement)=>{const value=installed.get(node);if(value){value.end();value.ctx.revert();installed.delete(node);}};
       const rescan=()=>{
         for(const node of installed.keys())if(!scope.contains(node))clear(node);
-        const objects=scope.querySelectorAll<HTMLElement>('[data-at-core-surface], .at-contact .at-text-link, .at-footer a, .at-archive-empty a.at-text-link');
+        const objects=scope.querySelectorAll<HTMLElement>('[data-at-core-surface], .at-contact .at-text-link, .at-archive-empty a.at-text-link');
         objects.forEach(node=>{
           if(installed.has(node))return;
           let end=()=>{};

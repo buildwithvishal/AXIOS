@@ -39,60 +39,29 @@
   /* Explicit height keeps ScrollTrigger geometry stable when Chrome skips offscreen paint. */
   content-visibility:auto; contain-intrinsic-block-size:486px;
 }
-.at-cylinder-presentation,.at-cylinder-camera,.at-cylinder-spin {
-  position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none;
-}
+.at-cylinder-presentation,.at-cylinder-camera,.at-cylinder-spin { position:absolute; inset:0; pointer-events:none; }
 .at-cylinder-camera {
   --card-width:clamp(195px,44cqw,388px);
   --card-height:calc(clamp(218px,35.3cqw,309px) * 1.12);
-  --radius:calc(var(--card-width) * 1.045);
-  --center:56%;
-  --center-y:49%;
-  perspective:clamp(800px,174cqw,1650px);
-  perspective-origin:var(--center) var(--center-y);
+  --center:56%; --center-y:49%;
 }
-.at-cylinder-spin { transform-origin:var(--center) var(--center-y); translate:0 0 calc(-1 * var(--radius)); }
 .at-cylinder-slot {
   --handoff:1; --scene-gain:1;
   position:absolute; left:var(--center); top:var(--center-y);
   width:var(--card-width); height:var(--card-height); translate:-50% -50%;
-  transform-style:preserve-3d; pointer-events:none; transform:rotateY(var(--slot-angle));
+  pointer-events:none;
 }
+/* Preserve the resting front and neighbours until hydration supplies angles. */
+.at-cylinder-slot[data-flat-slot="1"]:not([style]) { transform:translateX(33cqw) scale(.45,.85); }
+.at-cylinder-slot[data-flat-slot="5"]:not([style]) { transform:translateX(-33cqw) scale(.45,.85); }
+.at-cylinder-slot:is([data-flat-slot="2"],[data-flat-slot="3"],[data-flat-slot="4"]):not([style]),
+.at-cylinder-slot[data-occluded] { visibility:hidden; }
 .at-cylinder-shadow {
   position:absolute; left:56%; top:85%; width:88%; height:15%;
   translate:-50% 0; pointer-events:none;
   background:radial-gradient(ellipse at center,#173c5044 0%,#2d617521 41%,transparent 72%);
 }
 
-
-@property --face-dim {
-  syntax:"<number>"; inherits:false; initial-value:1;
-}
-/* Each strip is a real tangent of the same cylinder, with a front and back. */
-.at-cylinder-skin {
-  position:absolute; inset:0; transform-style:preserve-3d;
-  --surface:#edf7f9; --back:#c7e0e7; --ink:#143647; --art:#478198; --accent:#247a8f;
-}
-.at-cylinder-skin[data-tone=dark] { --surface:#163745; --back:#8eafbc; --ink:#f2fafc; --art:#84c5d5; --accent:#b6eaf0; }
-.at-cylinder-strip {
-  position:absolute; left:50%; top:0; height:100%; width:calc(var(--radius) * .04963 + 1.55px);
-  transform-style:preserve-3d;
-  transform:rotateY(var(--bend)) translateZ(var(--radius)) translateX(-50%);
-}
-.at-cylinder-strip-face {
-  position:absolute; inset:0; pointer-events:none; backface-visibility:hidden;
-  opacity:calc(var(--scene-gain) * var(--handoff));
-  clip-path:polygon(0 var(--corner-a),50% var(--corner-b),100% var(--corner-c),
-    100% calc(100% - var(--corner-c)),50% calc(100% - var(--corner-b)),0 calc(100% - var(--corner-a)));
-  overflow:hidden; background:var(--surface);
-}
-.at-cylinder-strip-back {
-  transform:rotateY(180deg);
-  clip-path:polygon(0 var(--corner-c),50% var(--corner-b),100% var(--corner-a),
-    100% calc(100% - var(--corner-a)),50% calc(100% - var(--corner-b)),0 calc(100% - var(--corner-c)));
-  background:linear-gradient(180deg,#f1fbfc66,transparent 44%,#28566f1f),
-    color-mix(in srgb,var(--back),#edf7f9 var(--sheen));
-}
 
 .at-cylinder-face,.at-cylinder-details {
   --surface:#eff7f9; --line:#a7c6d1; --ink:#143647; --art:#478198; --accent:#247a8f;
@@ -102,12 +71,17 @@
   --surface:#163745; --line:#537d8c; --ink:#f2fafc; --art:#84c5d5; --accent:#b6eaf0;
 }
 .at-cylinder-face {
-  position:absolute; inset:0 5.5%; width:89%; height:100%; overflow:hidden;
-  transform:translateZ(calc(var(--radius) + 1px)); backface-visibility:hidden;
-  padding:0; pointer-events:auto; background:none; border:0; border-radius:26px;
-  opacity:calc(var(--face-dim,1) * var(--scene-gain) * var(--handoff));
+  position:absolute; inset:0; width:100%; height:100%; overflow:hidden;
+  padding:0; pointer-events:auto; border:1px solid var(--line); border-radius:26px;
+  background:linear-gradient(148deg,#ffffff2e,transparent 45%,#204d5d15 95%),var(--surface);
+  opacity:calc(var(--scene-gain) * var(--handoff));
   cursor:pointer; user-select:none;
 }
+.at-cylinder-slot[data-back] .at-cylinder-face {
+  color:transparent; background:linear-gradient(180deg,#eef9fb,#92b3c1); border-color:#92b3c1; pointer-events:none;
+}
+.at-cylinder-slot[data-back] .at-cylinder-face>* { visibility:hidden; }
+.at-cylinder-face>.at-cylinder-title { position:absolute; left:clamp(12px,2.35cqw,21px); bottom:clamp(17px,3.8cqw,31px); right:clamp(25px,5.55cqw,47px); }
 .at-cylinder-art { position:absolute; width:82%; top:6%; left:9%; height:62%; color:var(--art); pointer-events:none; }
 .at-cylinder-face>.at-cylinder-art { width:67%; left:16.5%; height:55%; top:9%; }
 .at-cylinder-accent { stroke:var(--accent); stroke-width:2; }
@@ -115,17 +89,6 @@
 .at-cylinder-title {
   display:block; font-weight:650; font-size:clamp(18px,3.55cqw,35px);
   line-height:1.04; letter-spacing:-.052em; text-wrap:balance;
-}
-.at-cylinder-texture {
-  --texture-width:calc(var(--radius) * .94248);
-  position:absolute; height:100%; width:var(--texture-width);
-  left:calc(50% - var(--texture-width) * var(--at)); top:0;
-  background:linear-gradient(148deg,#ffffff2e,transparent 45%,#204d5d15 95%);
-  color:var(--ink);
-}
-.at-cylinder-texture>.at-cylinder-title {
-  position:absolute; left:clamp(12px,2.35cqw,21px); bottom:clamp(17px,3.8cqw,31px);
-  right:clamp(25px,5.55cqw,47px);
 }
 .at-cylinder-plus { position:absolute; right:clamp(10px,2.5cqw,18px); bottom:clamp(15px,3.43cqw,28px); }
 
@@ -196,7 +159,7 @@
 @media (max-width:820px) {
   .at-domains .at-domain-head { grid-template-columns:minmax(0,1fr) minmax(0,.8fr); gap:20px; }
   .at-domains .at-explorer { grid-template-columns:minmax(0,31fr) minmax(0,69fr); gap:15px; }
-  .at-cylinder-camera { --card-width:clamp(160px,45cqw,275px); --radius:calc(var(--card-width) * 1.015); }
+  .at-cylinder-camera { --card-width:clamp(160px,45cqw,275px); }
 }
 @media (max-width:640px) {
   .at-domains .at-domain-head,.at-domains .at-explorer { grid-template-columns:minmax(0,1fr); gap:15px; }
@@ -209,8 +172,7 @@
   .at-cylinder-stage { height:clamp(280px,56vw,359px); }
   .at-cylinder-camera {
     --center:50%; --center-y:50%; --card-width:clamp(145px,57cqw,278px);
-    --card-height:calc(clamp(175px,44cqw,246px) * 1.12); --radius:calc(var(--card-width) * .96);
-    perspective:clamp(520px,155cqw,930px);
+    --card-height:calc(clamp(175px,44cqw,246px) * 1.12);
   }
   .at-cylinder-shadow { left:50%; }
   .at-cylinder-controls { left:0; }
@@ -222,6 +184,5 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .at-cylinder-slot:has(.at-cylinder-face:not([data-front])) { visibility:hidden; }
-  .at-cylinder-strip-back { visibility:hidden; }
   .at-cylinder-face,.at-cylinder-control-surface,.at-domains .at-domain-tabs button { transition:none; }
 }

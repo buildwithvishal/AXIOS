@@ -14,6 +14,7 @@ export function siteHref(id:SiteNavId) {
   if (id==="contact") return "/contact";
   if (id==="team") return "/team";
   if (id==="sponsors") return "/sponsor-us";
+  if (id==="gallery") return "/gallery";
   return "/#"+id;
 }
 

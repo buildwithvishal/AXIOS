@@ -5,9 +5,9 @@ import { gsap, useGSAP, ScrollSmoother, ScrollTrigger } from "./motion";
 import { installScrollChapters } from "./ScrollChapters";
 import { anchorBox, installLayeredSections } from "./LayeredSections";
 
-export default function SmoothScene({children,variant="home"}:{children:ReactNode;variant?:"home"|"contact"|"sponsor"|"team"}){
+export default function SmoothScene({children,variant="home"}:{children:ReactNode;variant?:"home"|"contact"|"sponsor"|"team"|"gallery"}){
   const interior=variant!=="home";
-  const prefix=variant==="team"?"att-scroll":variant==="sponsor"?"ats-scroll":interior?"atc-scroll":"smooth";
+  const prefix=variant==="gallery"?"atg-scroll":variant==="team"?"att-scroll":variant==="sponsor"?"ats-scroll":interior?"atc-scroll":"smooth";
   const wrapper=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null);
   useGSAP(()=>{
     const mm=gsap.matchMedia();
